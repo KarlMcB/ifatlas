@@ -2,17 +2,37 @@
 
 An app for mapping areas and tracking objects while playing interactive fiction (text adventure) games.
 
-## Planned features
+## Features
 
-- **Map builder** – add rooms, connect them with exits (n/s/e/w, up/down, custom), and lay them out on a canvas
-- **Object tracker** – record items, where you found them, and where they're now
-- **Notes** – per-room and per-object notes, puzzles, and hints
-- **Multiple games** – keep a separate map and inventory per game
-- **Local-first** – data stored in the browser, with JSON import/export
+- **Rooms** – place named boxes on the map; drag to move, drag the corner to resize, delete them
+- **Descriptions and items** – click a room to open a popup for adding either; hover the room's icons to read them
+- **Lines** – connect any side or corner of one room to any side or corner of another
+  - several lines can share a side and fan out
+  - click a line to toggle solid/dashed; add arrows for one-way passages; add short labels ("up", "in", …)
+- **Tidy** – snaps rooms to a grid and separates overlapping rooms
+- **Zoom and scroll** – an infinite canvas
+- **Save / Load** – maps are stored as JSON files (one file per game); the current map is also autosaved in the browser
+- **Undo / redo**
 
-## Tech stack
+## Shortcuts
 
-React + TypeScript, built with Vite.
+| Key | Action |
+|---|---|
+| N | New room (then click an empty spot) |
+| L | Draw line (click a handle on each room) |
+| T | Tidy |
+| D / I | Description / items for the selected room |
+| E | Rename the selected room, or label the selected line |
+| A | Cycle the selected line's arrow: none → toward 2nd room → toward 1st room |
+| Delete | Delete the selected room or line |
+| Esc | Cancel the current mode / clear selection |
+| Arrow keys | Nudge the selected room one grid step, or pan the map |
+| Wheel / two-finger scroll | Scroll the map |
+| Ctrl/Cmd + wheel, pinch, + / − | Zoom |
+| 0 / F | Reset zoom / fit all rooms |
+| Space + drag, middle-drag | Pan |
+| Ctrl/Cmd + S / O | Save / Load |
+| Ctrl/Cmd + Z, Shift+Z | Undo / redo |
 
 ## Development
 

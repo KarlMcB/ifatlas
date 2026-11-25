@@ -1,0 +1,49 @@
+export type Side = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+
+export const SIDES: Side[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
+
+export type ArrowMode = 'none' | 'to' | 'from'
+
+export interface Point {
+  x: number
+  y: number
+}
+
+export interface Anchor {
+  roomId: string
+  side: Side
+}
+
+export interface Room {
+  id: string
+  name: string
+  x: number
+  y: number
+  w: number
+  h: number
+  description: string
+  items: string[]
+}
+
+export interface Link {
+  id: string
+  from: Anchor
+  to: Anchor
+  dashed: boolean
+  /** 'to' points the arrow at the second room that was clicked. */
+  arrow: ArrowMode
+  label: string
+}
+
+export interface MapData {
+  rooms: Room[]
+  links: Link[]
+}
+
+export interface View {
+  x: number
+  y: number
+  zoom: number
+}
+
+export type Mode = 'select' | 'place' | 'line'

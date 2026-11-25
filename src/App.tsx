@@ -1,12 +1,817 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import './App.css'
+import EditDialog from './components/EditDialog.tsx'
+import RoomBox from './components/RoomBox.tsx'
+import {
+  DEFAULT_H,
+  DEFAULT_W,
+  GRID,
+  MAX_ZOOM,
+  MIN_H,
+  MIN_W,
+  MIN_ZOOM,
+  clamp,
+  computeLinkPoints,
+  fitView,
+  sidePoint,
+  snap,
+  tidyRooms,
+} from './geometry.ts'
+import { parseMap, serializeMap } from './storage.ts'
+import type { Anchor, ArrowMode, MapData, Mode, Point, Room, Side, View } from './types.ts'
 
-function App() {
-  return (
-    <main>
-      <h1>IF Mapper</h1>
-      <p>Map areas and track objects in interactive fiction games.</p>
-    </main>
-  )
+type Selection = { type: 'room' | 'link'; id: string } | null
+type DialogState = { kind: 'name' | 'description' | 'items' | 'label'; id: string } | null
+
+const STORAGE_KEY = 'ifmapper:autosave'
+const ARROW_CYCLE: ArrowMode[] = ['none', 'to', 'from', 'none']
+const uid = () => crypto.randomUUID()
+
+function loadInitial(): MapData {
+  try {
+    const text = localStorage.getItem(STORAGE_KEY)
+    if (text) return parseMap(text)
+  } catch {
+    // Storage unavailable or corrupt: start with an empty map.
+  }
+  return { rooms: [], links: [] }
 }
 
-export default App
+function statusText(mode: Mode, pending: Anchor | null, selection: Selection): string {
+  if (mode === 'place') return 'Click an empty spot on the map to place the room. Esc cancels.'
+  if (mode === 'line') {
+    return pending
+      ? 'Now click a side or corner handle on the second room. Esc cancels.'
+      : 'Click a side or corner handle on the first room. Esc cancels.'
+  }
+  if (selection?.type === 'room') {
+    return 'Room: drag to move, drag the corner to resize · D description · I items · E rename · Del delete'
+  }
+  if (selection?.type === 'link') {
+    return 'Line: click it to toggle solid/dashed · A arrow · E label · Del delete'
+  }
+  return 'N new room · L draw line · T tidy · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
+}
+
+export default function App() {
+  const [map, setMap] = useState<MapData>(loadInitial)
+  const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 })
+  const [mode, setMode] = useState<Mode>('select')
+  const [selection, setSelection] = useState<Selection>(null)
+  const [popupRoom, setPopupRoom] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<DialogState>(null)
+  const [pending, setPending] = useState<Anchor | null>(null)
+  const [mouse, setMouse] = useState<Point | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [spaceHeld, setSpaceHeld] = useState(false)
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
+
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const mapRef = useRef(map)
+  const viewRef = useRef(view)
+  const spaceRef = useRef(false)
+  const past = useRef<MapData[]>([])
+  const future = useRef<MapData[]>([])
+  const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {})
+
+  useEffect(() => {
+    mapRef.current = map
+    try {
+      localStorage.setItem(STORAGE_KEY, serializeMap(map))
+    } catch {
+      // Autosave is a convenience only.
+    }
+  }, [map])
+
+  useEffect(() => {
+    viewRef.current = view
+  }, [view])
+
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 5000)
+    return () => clearTimeout(t)
+  }, [notice])
+
+  /* ---------- history ---------- */
+
+  const syncHistory = () => {
+    setCanUndo(past.current.length > 0)
+    setCanRedo(future.current.length > 0)
+  }
+
+  /** Remembers the current map so the next edit can be undone. */
+  const pushHistory = () => {
+    past.current.push(mapRef.current)
+    if (past.current.length > 100) past.current.shift()
+    future.current = []
+    syncHistory()
+  }
+
+  const change = (fn: (m: MapData) => MapData) => {
+    pushHistory()
+    setMap(fn)
+  }
+
+  const undo = () => {
+    const prev = past.current.pop()
+    if (!prev) return
+    future.current.push(mapRef.current)
+    setMap(prev)
+    setSelection(null)
+    setPopupRoom(null)
+    syncHistory()
+  }
+
+  const redo = () => {
+    const next = future.current.pop()
+    if (!next) return
+    past.current.push(mapRef.current)
+    setMap(next)
+    setSelection(null)
+    setPopupRoom(null)
+    syncHistory()
+  }
+
+  /* ---------- view: zoom, pan, fit ---------- */
+
+  const zoomAt = useCallback((factor: number, px: number, py: number) => {
+    setView((v) => {
+      const zoom = clamp(v.zoom * factor, MIN_ZOOM, MAX_ZOOM)
+      const k = zoom / v.zoom
+      return { zoom, x: px - (px - v.x) * k, y: py - (py - v.y) * k }
+    })
+  }, [])
+
+  const zoomCenter = (factor: number) => {
+    const el = canvasRef.current
+    if (el) zoomAt(factor, el.clientWidth / 2, el.clientHeight / 2)
+  }
+
+  const fit = (rooms = mapRef.current.rooms) => {
+    const el = canvasRef.current
+    if (el) setView(fitView(rooms, el.clientWidth, el.clientHeight))
+  }
+
+  useEffect(() => {
+    const el = canvasRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      if (e.ctrlKey || e.metaKey) {
+        const rect = el.getBoundingClientRect()
+        const d = clamp(e.deltaY, -50, 50)
+        zoomAt(Math.exp(-d * 0.01), e.clientX - rect.left, e.clientY - rect.top)
+      } else {
+        setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }))
+      }
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [zoomAt])
+
+  const toWorld = (clientX: number, clientY: number): Point => {
+    const rect = canvasRef.current!.getBoundingClientRect()
+    const v = viewRef.current
+    return { x: (clientX - rect.left - v.x) / v.zoom, y: (clientY - rect.top - v.y) / v.zoom }
+  }
+
+  /* ---------- dragging ---------- */
+
+  const startDrag = (
+    e: ReactPointerEvent,
+    onMove: (dx: number, dy: number) => void,
+    onEnd: (moved: boolean) => void,
+  ) => {
+    const sx = e.clientX
+    const sy = e.clientY
+    let moved = false
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - sx
+      const dy = ev.clientY - sy
+      if (!moved && Math.hypot(dx, dy) < 4) return
+      moved = true
+      onMove(dx, dy)
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      onEnd(moved)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }
+
+  const startPan = (e: ReactPointerEvent) => {
+    const v0 = viewRef.current
+    startDrag(
+      e,
+      (dx, dy) => setView({ ...v0, x: v0.x + dx, y: v0.y + dy }),
+      () => {},
+    )
+  }
+
+  /* ---------- rooms ---------- */
+
+  const patchRoom = (id: string, patch: Partial<Room>) =>
+    setMap((m) => ({ ...m, rooms: m.rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)) }))
+
+  const placeRoom = (p: Point) => {
+    const id = uid()
+    const room: Room = {
+      id,
+      name: `Room ${mapRef.current.rooms.length + 1}`,
+      x: snap(p.x - DEFAULT_W / 2),
+      y: snap(p.y - DEFAULT_H / 2),
+      w: DEFAULT_W,
+      h: DEFAULT_H,
+      description: '',
+      items: [],
+    }
+    change((m) => ({ ...m, rooms: [...m.rooms, room] }))
+    setMode('select')
+    setSelection({ type: 'room', id })
+    setDialog({ kind: 'name', id })
+  }
+
+  const onRoomPointerDown = (e: ReactPointerEvent, room: Room) => {
+    if (e.button === 1 || spaceRef.current) return // let the canvas pan
+    e.stopPropagation()
+    if (e.button !== 0 || mode !== 'select') return
+    setSelection({ type: 'room', id: room.id })
+    setPopupRoom(null)
+    const zoom = viewRef.current.zoom
+    const { x: ox, y: oy } = room
+    let recorded = false
+    startDrag(
+      e,
+      (dx, dy) => {
+        if (!recorded) {
+          pushHistory()
+          recorded = true
+        }
+        patchRoom(room.id, { x: snap(ox + dx / zoom), y: snap(oy + dy / zoom) })
+      },
+      (moved) => {
+        if (!moved) setPopupRoom(room.id)
+      },
+    )
+  }
+
+  const onResizeStart = (e: ReactPointerEvent, room: Room) => {
+    e.stopPropagation()
+    if (e.button !== 0) return
+    setSelection({ type: 'room', id: room.id })
+    setPopupRoom(null)
+    const zoom = viewRef.current.zoom
+    const { w: ow, h: oh } = room
+    let recorded = false
+    startDrag(
+      e,
+      (dx, dy) => {
+        if (!recorded) {
+          pushHistory()
+          recorded = true
+        }
+        patchRoom(room.id, {
+          w: Math.max(MIN_W, snap(ow + dx / zoom)),
+          h: Math.max(MIN_H, snap(oh + dy / zoom)),
+        })
+      },
+      () => {},
+    )
+  }
+
+  /* ---------- lines ---------- */
+
+  const onHandleClick = (roomId: string, side: Side) => {
+    if (!pending || pending.roomId === roomId) {
+      setPending({ roomId, side })
+      return
+    }
+    const id = uid()
+    const link = {
+      id,
+      from: pending,
+      to: { roomId, side },
+      dashed: false,
+      arrow: 'none' as ArrowMode,
+      label: '',
+    }
+    change((m) => ({ ...m, links: [...m.links, link] }))
+    setPending(null)
+    setMode('select')
+    setSelection({ type: 'link', id })
+  }
+
+  const onLinkClick = (id: string) => {
+    change((m) => ({ ...m, links: m.links.map((l) => (l.id === id ? { ...l, dashed: !l.dashed } : l)) }))
+    setSelection({ type: 'link', id })
+    setPopupRoom(null)
+  }
+
+  const cycleArrow = (id: string) =>
+    change((m) => ({
+      ...m,
+      links: m.links.map((l) =>
+        l.id === id ? { ...l, arrow: ARROW_CYCLE[ARROW_CYCLE.indexOf(l.arrow) + 1] } : l,
+      ),
+    }))
+
+  /* ---------- commands ---------- */
+
+  const toggleMode = (next: Mode) => {
+    setMode((m) => (m === next ? 'select' : next))
+    setPending(null)
+    setPopupRoom(null)
+  }
+
+  const tidy = () => change((m) => ({ ...m, rooms: tidyRooms(m.rooms) }))
+
+  const deleteSelection = () => {
+    if (!selection) return
+    const { id } = selection
+    if (selection.type === 'room') {
+      change((m) => ({
+        rooms: m.rooms.filter((r) => r.id !== id),
+        links: m.links.filter((l) => l.from.roomId !== id && l.to.roomId !== id),
+      }))
+    } else {
+      change((m) => ({ ...m, links: m.links.filter((l) => l.id !== id) }))
+    }
+    setSelection(null)
+    setPopupRoom(null)
+  }
+
+  const save = () => {
+    const blob = new Blob([serializeMap(mapRef.current)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'ifmapper-map.json'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const onFileChosen = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const loaded = parseMap(await file.text())
+      change(() => loaded)
+      setSelection(null)
+      setPopupRoom(null)
+      setMode('select')
+      fit(loaded.rooms)
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Could not load that file.')
+    }
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const selectedRoom = selection?.type === 'room' ? map.rooms.find((r) => r.id === selection.id) : undefined
+  const selectedLink = selection?.type === 'link' ? map.links.find((l) => l.id === selection.id) : undefined
+
+  /* ---------- keyboard ---------- */
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => keyHandler.current(e)
+    const up = (e: KeyboardEvent) => {
+      if (e.key === ' ') {
+        spaceRef.current = false
+        setSpaceHeld(false)
+      }
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
+  }, [])
+
+  // Re-pointed after every render so the handler always sees current state.
+  useEffect(() => {
+    keyHandler.current = handleKey
+  })
+
+  function handleKey(e: KeyboardEvent) {
+    const target = e.target as HTMLElement
+    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || dialog) return
+
+    if (e.key === ' ') {
+      e.preventDefault()
+      spaceRef.current = true
+      setSpaceHeld(true)
+      return
+    }
+
+    if (e.metaKey || e.ctrlKey) {
+      const k = e.key.toLowerCase()
+      if (k === 's') {
+        e.preventDefault()
+        save()
+      } else if (k === 'o') {
+        e.preventDefault()
+        fileRef.current?.click()
+      } else if (k === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) redo()
+        else undo()
+      } else if (k === 'y') {
+        e.preventDefault()
+        redo()
+      }
+      return
+    }
+    if (e.altKey) return
+
+    switch (e.key) {
+      case 'n':
+      case 'N':
+        toggleMode('place')
+        break
+      case 'l':
+      case 'L':
+        toggleMode('line')
+        break
+      case 't':
+      case 'T':
+        tidy()
+        break
+      case 'd':
+      case 'D':
+        e.preventDefault() // keep the keypress out of the dialog's input
+        if (selectedRoom) setDialog({ kind: 'description', id: selectedRoom.id })
+        break
+      case 'i':
+      case 'I':
+        e.preventDefault() // keep the keypress out of the dialog's input
+        if (selectedRoom) setDialog({ kind: 'items', id: selectedRoom.id })
+        break
+      case 'a':
+      case 'A':
+        if (selectedLink) cycleArrow(selectedLink.id)
+        break
+      case 'e':
+      case 'E':
+        e.preventDefault() // keep the keypress out of the dialog's input
+        if (selectedLink) setDialog({ kind: 'label', id: selectedLink.id })
+        else if (selectedRoom) setDialog({ kind: 'name', id: selectedRoom.id })
+        break
+      case 'Delete':
+      case 'Backspace':
+        e.preventDefault()
+        deleteSelection()
+        break
+      case 'Escape':
+        if (pending) setPending(null)
+        else if (mode !== 'select') setMode('select')
+        else if (popupRoom) setPopupRoom(null)
+        else setSelection(null)
+        break
+      case '+':
+      case '=':
+        zoomCenter(1.2)
+        break
+      case '-':
+      case '_':
+        zoomCenter(1 / 1.2)
+        break
+      case '0':
+        zoomCenter(1 / viewRef.current.zoom)
+        break
+      case 'f':
+      case 'F':
+        fit()
+        break
+      case 'ArrowUp':
+      case 'ArrowDown':
+      case 'ArrowLeft':
+      case 'ArrowRight': {
+        e.preventDefault()
+        const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+        const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+        if (selectedRoom) {
+          change((m) => ({
+            ...m,
+            rooms: m.rooms.map((r) =>
+              r.id === selectedRoom.id ? { ...r, x: r.x + dx * GRID, y: r.y + dy * GRID } : r,
+            ),
+          }))
+        } else {
+          setView((v) => ({ ...v, x: v.x - dx * 40, y: v.y - dy * 40 }))
+        }
+        break
+      }
+    }
+  }
+
+  /* ---------- canvas events ---------- */
+
+  const onCanvasPointerDown = (e: ReactPointerEvent) => {
+    if (e.button === 1 || (e.button === 0 && spaceRef.current)) {
+      e.preventDefault()
+      setPopupRoom(null)
+      startPan(e)
+      return
+    }
+    if (e.button !== 0) return
+    setPopupRoom(null)
+    if (mode === 'place') {
+      placeRoom(toWorld(e.clientX, e.clientY))
+      return
+    }
+    if (mode === 'select') setSelection(null)
+    startPan(e)
+  }
+
+  const onCanvasPointerMove = (e: ReactPointerEvent) => {
+    if (mode === 'line' && pending) setMouse(toWorld(e.clientX, e.clientY))
+  }
+
+  /* ---------- derived ---------- */
+
+  const linkPoints = useMemo(() => computeLinkPoints(map), [map])
+  const roomsById = useMemo(() => new Map(map.rooms.map((r) => [r.id, r])), [map.rooms])
+
+  const gridSize = GRID * view.zoom * (GRID * view.zoom < 8 ? 5 : 1)
+  const dialogRoom = dialog && dialog.kind !== 'label' ? roomsById.get(dialog.id) : undefined
+  const dialogLink = dialog?.kind === 'label' ? map.links.find((l) => l.id === dialog.id) : undefined
+  const popup = popupRoom ? roomsById.get(popupRoom) : undefined
+
+  const pendingFrom = pending ? roomsById.get(pending.roomId) : undefined
+  const pendingPoint = pending && pendingFrom ? sidePoint(pendingFrom, pending.side) : null
+
+  return (
+    <div className="app">
+      <header className="toolbar">
+        <span className="brand">IF Mapper</span>
+        <div className="group">
+          <button type="button" className={mode === 'place' ? 'active' : ''} onClick={() => toggleMode('place')}>
+            New Room <kbd>N</kbd>
+          </button>
+          <button type="button" className={mode === 'line' ? 'active' : ''} onClick={() => toggleMode('line')}>
+            Draw Line <kbd>L</kbd>
+          </button>
+          <button type="button" onClick={tidy}>
+            Tidy <kbd>T</kbd>
+          </button>
+        </div>
+        <div className="group">
+          <button type="button" onClick={undo} disabled={!canUndo}>
+            Undo
+          </button>
+          <button type="button" onClick={redo} disabled={!canRedo}>
+            Redo
+          </button>
+        </div>
+        <div className="group">
+          <button type="button" onClick={save}>
+            Save
+          </button>
+          <button type="button" onClick={() => fileRef.current?.click()}>
+            Load
+          </button>
+        </div>
+        <div className="group zoom">
+          <button type="button" aria-label="Zoom out" onClick={() => zoomCenter(1 / 1.2)}>
+            −
+          </button>
+          <span className="zoom-level">{Math.round(view.zoom * 100)}%</span>
+          <button type="button" aria-label="Zoom in" onClick={() => zoomCenter(1.2)}>
+            +
+          </button>
+          <button type="button" onClick={() => fit()}>
+            Fit <kbd>F</kbd>
+          </button>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(e) => void onFileChosen(e.target.files?.[0])}
+        />
+      </header>
+
+      <div
+        ref={canvasRef}
+        className={`canvas mode-${mode}${spaceHeld ? ' pan-ready' : ''}`}
+        style={{
+          backgroundSize: `${gridSize}px ${gridSize}px`,
+          backgroundPosition: `${view.x}px ${view.y}px`,
+        }}
+        onPointerDown={onCanvasPointerDown}
+        onPointerMove={onCanvasPointerMove}
+      >
+        <div
+          className="world"
+          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
+        >
+          <svg className="links" aria-label="Connections">
+            <defs>
+              <marker
+                id="arrow"
+                viewBox="0 0 10 10"
+                refX="10"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0,0 L10,5 L0,10 z" className="arrow-head" />
+              </marker>
+              <marker
+                id="arrow-sel"
+                viewBox="0 0 10 10"
+                refX="10"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0,0 L10,5 L0,10 z" className="arrow-head sel" />
+              </marker>
+            </defs>
+            {map.links.map((l) => {
+              const a = linkPoints.get(`${l.id}:from`)
+              const b = linkPoints.get(`${l.id}:to`)
+              if (!a || !b) return null
+              const sel = selectedLink?.id === l.id
+              const marker = `url(#${sel ? 'arrow-sel' : 'arrow'})`
+              return (
+                <g key={l.id}>
+                  <line
+                    className="link-hit"
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    onPointerDown={(e) => {
+                      if (e.button === 1 || spaceRef.current) return
+                      e.stopPropagation()
+                    }}
+                    onClick={() => onLinkClick(l.id)}
+                  />
+                  <line
+                    className={`link${sel ? ' sel' : ''}`}
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    strokeDasharray={l.dashed ? '8 6' : undefined}
+                    markerEnd={l.arrow === 'to' ? marker : undefined}
+                    markerStart={l.arrow === 'from' ? marker : undefined}
+                  />
+                  {l.label && (
+                    <text
+                      className="link-label"
+                      x={(a.x + b.x) / 2}
+                      y={(a.y + b.y) / 2}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                    >
+                      {l.label}
+                    </text>
+                  )}
+                </g>
+              )
+            })}
+            {mode === 'line' && pendingPoint && mouse && (
+              <line
+                className="link preview"
+                x1={pendingPoint.x}
+                y1={pendingPoint.y}
+                x2={mouse.x}
+                y2={mouse.y}
+              />
+            )}
+          </svg>
+          {map.rooms.map((room) => (
+            <RoomBox
+              key={room.id}
+              room={room}
+              selected={selectedRoom?.id === room.id}
+              mode={mode}
+              pending={pending}
+              onPointerDown={onRoomPointerDown}
+              onResizeStart={onResizeStart}
+              onHandleClick={onHandleClick}
+            />
+          ))}
+        </div>
+
+        {map.rooms.length === 0 && mode === 'select' && (
+          <div className="empty">Press N (or click New Room) to add your first room.</div>
+        )}
+
+        {popup && (
+          <div
+            className="popup"
+            style={{
+              left: Math.min(
+                view.x + (popup.x + popup.w) * view.zoom + 8,
+                window.innerWidth - 190,
+              ),
+              top: view.y + popup.y * view.zoom,
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <div className="popup-title">{popup.name}</div>
+            <button type="button" onClick={() => setDialog({ kind: 'description', id: popup.id })}>
+              {popup.description ? 'Edit description' : 'Add description'} <kbd>D</kbd>
+            </button>
+            <button type="button" onClick={() => setDialog({ kind: 'items', id: popup.id })}>
+              {popup.items.length ? 'Edit items' : 'Add items'} <kbd>I</kbd>
+            </button>
+            <button type="button" onClick={() => setDialog({ kind: 'name', id: popup.id })}>
+              Rename <kbd>E</kbd>
+            </button>
+            <button type="button" className="danger" onClick={deleteSelection}>
+              Delete <kbd>Del</kbd>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <footer className="status">
+        <span>{statusText(mode, pending, selection)}</span>
+        {notice && <span className="notice">{notice}</span>}
+      </footer>
+
+      {dialog && dialogRoom && dialog.kind === 'name' && (
+        <EditDialog
+          title="Room name"
+          initial={dialogRoom.name}
+          onCancel={() => setDialog(null)}
+          onSave={(v) => {
+            change((m) => ({
+              ...m,
+              rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, name: v.trim() || r.name } : r)),
+            }))
+            setDialog(null)
+            setPopupRoom(null)
+          }}
+        />
+      )}
+      {dialog && dialogRoom && dialog.kind === 'description' && (
+        <EditDialog
+          title={`Description – ${dialogRoom.name}`}
+          hint="Shown when you hover the description icon. Ctrl/Cmd+Enter saves."
+          multiline
+          initial={dialogRoom.description}
+          onCancel={() => setDialog(null)}
+          onSave={(v) => {
+            change((m) => ({
+              ...m,
+              rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, description: v.trim() } : r)),
+            }))
+            setDialog(null)
+            setPopupRoom(null)
+          }}
+        />
+      )}
+      {dialog && dialogRoom && dialog.kind === 'items' && (
+        <EditDialog
+          title={`Items – ${dialogRoom.name}`}
+          hint="One item per line. Ctrl/Cmd+Enter saves."
+          multiline
+          initial={dialogRoom.items.join('\n')}
+          onCancel={() => setDialog(null)}
+          onSave={(v) => {
+            const items = v
+              .split('\n')
+              .map((s) => s.trim())
+              .filter(Boolean)
+            change((m) => ({
+              ...m,
+              rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, items } : r)),
+            }))
+            setDialog(null)
+            setPopupRoom(null)
+          }}
+        />
+      )}
+      {dialog && dialogLink && (
+        <EditDialog
+          title="Line label"
+          hint='Short text such as "up", "down", "in" or "out". Leave empty to remove.'
+          initial={dialogLink.label}
+          onCancel={() => setDialog(null)}
+          onSave={(v) => {
+            change((m) => ({
+              ...m,
+              links: m.links.map((l) => (l.id === dialogLink.id ? { ...l, label: v.trim() } : l)),
+            }))
+            setDialog(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}

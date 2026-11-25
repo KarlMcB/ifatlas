@@ -1,0 +1,100 @@
+import type { PointerEvent } from 'react'
+import { SIDES } from '../types.ts'
+import type { Anchor, Mode, Room, Side } from '../types.ts'
+
+interface Props {
+  room: Room
+  selected: boolean
+  mode: Mode
+  pending: Anchor | null
+  onPointerDown: (e: PointerEvent, room: Room) => void
+  onResizeStart: (e: PointerEvent, room: Room) => void
+  onHandleClick: (roomId: string, side: Side) => void
+}
+
+function DescriptionIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path
+        d="M3 1.5h7l3 3v10H3z M10 1.5v3h3 M5.5 8h5 M5.5 10.5h5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function ItemsIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path
+        d="M2 5.5 8 2l6 3.5v5L8 14l-6-3.5z M2 5.5 8 9l6-3.5 M8 9v5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export default function RoomBox({
+  room,
+  selected,
+  mode,
+  pending,
+  onPointerDown,
+  onResizeStart,
+  onHandleClick,
+}: Props) {
+  return (
+    <div
+      className={`room${selected ? ' selected' : ''}`}
+      style={{ left: room.x, top: room.y, width: room.w, height: room.h }}
+      onPointerDown={(e) => onPointerDown(e, room)}
+    >
+      <div className="room-name">{room.name}</div>
+      <div className="room-icons">
+        {room.description && (
+          <span className="icon">
+            <DescriptionIcon />
+            <span className="tip">{room.description}</span>
+          </span>
+        )}
+        {room.items.length > 0 && (
+          <span className="icon">
+            <ItemsIcon />
+            <span className="tip">
+              <strong>Items</strong>
+              <ul>
+                {room.items.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </span>
+          </span>
+        )}
+      </div>
+      {mode === 'select' && <div className="resize" onPointerDown={(e) => onResizeStart(e, room)} />}
+      {mode === 'line' &&
+        SIDES.map((side) => (
+          <button
+            key={side}
+            type="button"
+            aria-label={`Connect at ${side}`}
+            className={`handle h-${side}${
+              pending?.roomId === room.id && pending.side === side ? ' active' : ''
+            }`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              onHandleClick(room.id, side)
+            }}
+          />
+        ))}
+    </div>
+  )
+}

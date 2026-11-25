@@ -1,0 +1,378 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---------- toolbar ---------- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zoom {
+  margin-left: auto;
+}
+
+.zoom-level {
+  min-width: 3.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+button {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.active,
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+kbd {
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: 0.72em ui-monospace, monospace;
+  opacity: 0.6;
+}
+
+/* ---------- canvas ---------- */
+
+.canvas {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1.5px);
+  touch-action: none;
+  user-select: none;
+}
+
+.canvas.mode-place {
+  cursor: crosshair;
+}
+
+.canvas.pan-ready {
+  cursor: grab;
+}
+
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* ---------- rooms ---------- */
+
+.room {
+  position: absolute;
+  z-index: 1;
+  padding: 8px 10px;
+  border: 2px solid var(--room-border);
+  border-radius: 6px;
+  background: var(--room-bg);
+  cursor: grab;
+}
+
+.mode-line .room,
+.mode-place .room {
+  cursor: inherit;
+}
+
+.room:hover {
+  z-index: 5;
+}
+
+.room.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  z-index: 4;
+}
+
+.room-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-icons {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.icon {
+  position: relative;
+  display: inline-flex;
+  cursor: help;
+}
+
+.icon:hover {
+  color: var(--accent);
+}
+
+.tip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  white-space: pre-wrap;
+  cursor: default;
+}
+
+.icon:hover .tip {
+  display: block;
+}
+
+.tip ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.resize {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, var(--room-border) 50%);
+  border-bottom-right-radius: 4px;
+}
+
+.handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--panel);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.handle:hover:not(:disabled),
+.handle.active {
+  background: var(--accent);
+}
+
+.h-nw { left: 0; top: 0; }
+.h-n { left: 50%; top: 0; }
+.h-ne { left: 100%; top: 0; }
+.h-e { left: 100%; top: 50%; }
+.h-se { left: 100%; top: 100%; }
+.h-s { left: 50%; top: 100%; }
+.h-sw { left: 0; top: 100%; }
+.h-w { left: 0; top: 50%; }
+
+/* ---------- lines ---------- */
+
+.links {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.link {
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.link.sel {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.link.preview {
+  stroke: var(--accent);
+  stroke-dasharray: 4 4;
+}
+
+.link-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: none;
+}
+
+.mode-select .link-hit {
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.arrow-head {
+  fill: var(--line);
+}
+
+.arrow-head.sel {
+  fill: var(--accent);
+}
+
+.link-label {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 5px;
+  pointer-events: none;
+}
+
+/* ---------- popup, dialog, status ---------- */
+
+.popup {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 180px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.popup-title {
+  padding: 0 2px 4px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popup button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.dialog h2 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+
+.dialog input,
+.dialog textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  resize: vertical;
+}
+
+.dialog-hint {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.notice {
+  color: var(--danger);
+  font-weight: 600;
+}
