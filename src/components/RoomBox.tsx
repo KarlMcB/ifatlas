@@ -10,6 +10,8 @@ interface Props {
   /** Colour of this room's region, if it has one. */
   color?: string
   dimmed: boolean
+  /** This room matches the current search. */
+  matched: boolean
   mode: Mode
   pending: Anchor | null
   onPointerDown: (e: PointerEvent, room: Room) => void
@@ -52,6 +54,7 @@ export default function RoomBox({
   overlay,
   color,
   dimmed,
+  matched,
   mode,
   pending,
   onPointerDown,
@@ -60,7 +63,7 @@ export default function RoomBox({
 }: Props) {
   return (
     <div
-      className={`room${selected ? ' selected' : ''}${room.danger ? ' has-danger' : ''}${dimmed ? ' dimmed' : ''}`}
+      className={`room${selected ? ' selected' : ''}${room.danger ? ' has-danger' : ''}${dimmed ? ' dimmed' : ''}${matched ? ' matched' : ''}`}
       style={{
         left: room.x,
         top: room.y,

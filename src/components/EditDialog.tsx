@@ -5,18 +5,45 @@ interface Props {
   hint?: string
   initial: string
   multiline?: boolean
+  /** Capitalize every word instead of just the first letter of each line. */
+  eachWord?: boolean
   onSave: (value: string) => void
   onCancel: () => void
 }
 
-export default function EditDialog({ title, hint, initial, multiline, onSave, onCancel }: Props) {
+/** Capitalizes the first letter of the text and of every line. */
+const capitalize = (s: string) => s.replace(/(^|\n)(\p{Ll})/gu, (_, start: string, c: string) => start + c.toUpperCase())
+
+/** Capitalizes the first letter of every word. */
+const capitalizeWords = (s: string) => s.replace(/(^|\s)(\p{Ll})/gu, (_, start: string, c: string) => start + c.toUpperCase())
+
+export default function EditDialog({ title, hint, initial, multiline, eachWord, onSave, onCancel }: Props) {
   const [value, setValue] = useState(initial)
   const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    fieldRef.current?.focus()
-    fieldRef.current?.select()
+    const focus = () => {
+      fieldRef.current?.focus()
+      fieldRef.current?.select()
+    }
+    focus()
+    // The click that opened the dialog can move focus to the page once its mousedown
+    // default action runs, so claim focus again right after it.
+    const t = setTimeout(focus, 0)
+    return () => clearTimeout(t)
   }, [])
+
+  const onChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const el = e.target
+    const next = eachWord ? capitalizeWords(el.value) : capitalize(el.value)
+    if (next !== el.value) {
+      // Same length, so the caret stays where it was.
+      const pos = el.selectionStart
+      el.value = next
+      el.setSelectionRange(pos, pos)
+    }
+    setValue(next)
+  }
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -36,16 +63,18 @@ export default function EditDialog({ title, hint, initial, multiline, onSave, on
           <textarea
             ref={fieldRef}
             rows={7}
+            autoCapitalize="sentences"
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={onChange}
             onKeyDown={onKeyDown}
           />
         ) : (
           <input
             ref={fieldRef}
             type="text"
+            autoCapitalize={eachWord ? 'words' : 'sentences'}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={onChange}
             onKeyDown={onKeyDown}
           />
         )}

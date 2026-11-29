@@ -20,6 +20,8 @@ import {
 } from './geometry.ts'
 import { buildSvg } from './exportSvg.ts'
 import { regionColors, routeLinkIds } from './regions.ts'
+import { searchMap } from './search.ts'
+import type { SearchHit } from './search.ts'
 import { parseMap, serializeMap } from './storage.ts'
 import type { Anchor, ArrowMode, MapData, Mode, Point, Room, Side, View } from './types.ts'
 
@@ -80,6 +82,16 @@ const FIELD_DIALOGS: Record<RoomField, FieldDialog> = {
 }
 
 const STORAGE_KEY = 'ifmapper:autosave'
+const REGION_KEY = 'ifmapper:last-region'
+
+function loadLastRegion(): string {
+  try {
+    return localStorage.getItem(REGION_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 const ARROW_CYCLE: ArrowMode[] = ['none', 'to', 'from', 'none']
 const uid = () => crypto.randomUUID()
 
@@ -106,7 +118,7 @@ function statusText(mode: Mode, pending: Anchor | null, selection: Selection): s
   if (selection?.type === 'link') {
     return 'Line: click it to toggle solid/dashed · A arrow · E label · Del delete'
   }
-  return 'N new room · L draw line · T tidy · R route overlay · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
+  return 'N new room · L draw line · T tidy · R route overlay · / search · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
 }
 
 export default function App() {
@@ -121,17 +133,22 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null)
   const [spaceHeld, setSpaceHeld] = useState(false)
   const [overlay, setOverlay] = useState(false)
+  const [query, setQuery] = useState('')
+  const [cursor, setCursor] = useState(-1)
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
 
   const canvasRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const mapRef = useRef(map)
   const viewRef = useRef(view)
   const spaceRef = useRef(false)
   const past = useRef<MapData[]>([])
   const future = useRef<MapData[]>([])
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {})
+  /** The region most recently set on a room; new rooms start in it. */
+  const lastRegion = useRef(loadLastRegion())
 
   useEffect(() => {
     mapRef.current = map
@@ -277,6 +294,15 @@ export default function App() {
   const patchRoom = (id: string, patch: Partial<Room>) =>
     setMap((m) => ({ ...m, rooms: m.rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)) }))
 
+  const rememberRegion = (region: string) => {
+    lastRegion.current = region
+    try {
+      localStorage.setItem(REGION_KEY, region)
+    } catch {
+      // Remembering the region across reloads is a convenience only.
+    }
+  }
+
   const placeRoom = (p: Point) => {
     const id = uid()
     const room: Room = {
@@ -290,7 +316,7 @@ export default function App() {
       items: [],
       uses: [],
       step: 0,
-      region: '',
+      region: lastRegion.current,
       puzzle: '',
       danger: '',
     }
@@ -419,6 +445,22 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
+  /** Starts an empty map. It goes through history, so Undo brings the old map back. */
+  const newMap = () => {
+    if (mapRef.current.rooms.length === 0 && mapRef.current.links.length === 0) return
+    if (!window.confirm('Start a new map? The current map will be cleared (you can still Undo, but only until you reload the page).')) return
+    change(() => ({ rooms: [], links: [] }))
+    rememberRegion('') // a new map starts without a carried-over region
+    setSelection(null)
+    setPopupRoom(null)
+    setMode('select')
+    setPending(null)
+    setQuery('')
+    setCursor(-1)
+    setView({ x: 0, y: 0, zoom: 1 })
+    setNotice('Started a new map. Press Undo to get the previous one back.')
+  }
+
   const exportSvg = () => {
     try {
       const svg = buildSvg(mapRef.current, { title: 'Walkthrough Map', overlay })
@@ -430,6 +472,65 @@ export default function App() {
       URL.revokeObjectURL(url)
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Could not export the map.')
+    }
+  }
+
+  /* ---------- search ---------- */
+
+  const linkPoints = useMemo(() => computeLinkPoints(map), [map])
+  const hits = useMemo(() => searchMap(map, query), [map, query])
+  const hitRooms = useMemo(() => new Set(hits.filter((h) => h.kind === 'room').map((h) => h.id)), [hits])
+  const hitLinks = useMemo(() => new Set(hits.filter((h) => h.kind === 'link').map((h) => h.id)), [hits])
+  const searching = query.trim().length > 0
+
+  /** Selects a search result and scrolls the map to it. */
+  const goToHit = (hit: SearchHit, index: number) => {
+    const el = canvasRef.current
+    if (!el) return
+    let p: Point | null = null
+    if (hit.kind === 'room') {
+      const room = mapRef.current.rooms.find((r) => r.id === hit.id)
+      if (room) p = { x: room.x + room.w / 2, y: room.y + room.h / 2 }
+    } else {
+      const a = linkPoints.get(`${hit.id}:from`)
+      const b = linkPoints.get(`${hit.id}:to`)
+      if (a && b) p = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    }
+    if (!p) return
+    const zoom = Math.max(viewRef.current.zoom, 0.8)
+    // Centre in the space left of the results panel (320px wide plus margins).
+    const free = Math.max(el.clientWidth - 344, el.clientWidth / 2)
+    setView({ zoom, x: free / 2 - p.x * zoom, y: el.clientHeight / 2 - p.y * zoom })
+    setSelection({ type: hit.kind, id: hit.id })
+    setPopupRoom(null)
+    setCursor(index)
+  }
+
+  const stepHit = (delta: number) => {
+    if (hits.length === 0) return
+    const next = cursor < 0 ? (delta > 0 ? 0 : hits.length - 1) : (cursor + delta + hits.length) % hits.length
+    goToHit(hits[next], next)
+  }
+
+  const clearSearch = () => {
+    setQuery('')
+    setCursor(-1)
+    searchRef.current?.blur()
+  }
+
+  const onSearchKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      stepHit(e.shiftKey ? -1 : 1)
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      stepHit(1)
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      stepHit(-1)
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      clearSearch()
     }
   }
 
@@ -490,6 +591,10 @@ export default function App() {
       if (k === 's') {
         e.preventDefault()
         save()
+      } else if (k === 'f') {
+        e.preventDefault()
+        searchRef.current?.focus()
+        searchRef.current?.select()
       } else if (k === 'o') {
         e.preventDefault()
         fileRef.current?.click()
@@ -546,6 +651,11 @@ export default function App() {
         setDialog({ kind, id: selectedRoom.id })
         break
       }
+      case '/':
+        e.preventDefault()
+        searchRef.current?.focus()
+        searchRef.current?.select()
+        break
       case 'r':
       case 'R':
         setOverlay((o) => !o)
@@ -633,7 +743,6 @@ export default function App() {
 
   /* ---------- derived ---------- */
 
-  const linkPoints = useMemo(() => computeLinkPoints(map), [map])
   const routeLinks = useMemo(() => routeLinkIds(map), [map])
   const colors = useMemo(() => regionColors(map.rooms), [map.rooms])
   const hasRoute = map.rooms.some((r) => r.step > 0)
@@ -685,12 +794,34 @@ export default function App() {
           </button>
         </div>
         <div className="group">
+          <button type="button" onClick={newMap} disabled={map.rooms.length === 0 && map.links.length === 0}>
+            New Map
+          </button>
           <button type="button" onClick={save}>
             Save
           </button>
           <button type="button" onClick={() => fileRef.current?.click()}>
             Load
           </button>
+        </div>
+        <div className="group search">
+          <input
+            ref={searchRef}
+            type="search"
+            aria-label="Search the map"
+            placeholder="Search rooms, items, notes…  /"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setCursor(-1)
+            }}
+            onKeyDown={onSearchKeyDown}
+          />
+          {searching && (
+            <span className="search-count">
+              {hits.length === 0 ? 'No matches' : `${cursor >= 0 ? cursor + 1 : '–'} / ${hits.length}`}
+            </span>
+          )}
         </div>
         <div className="group zoom">
           <button type="button" aria-label="Zoom out" onClick={() => zoomCenter(1 / 1.2)}>
@@ -773,7 +904,9 @@ export default function App() {
                     onClick={() => onLinkClick(l.id)}
                   />
                   <line
-                    className={`link${sel ? ' sel' : ''}${overlay && routeLinks.has(l.id) ? ' route' : ''}`}
+                    className={`link${sel ? ' sel' : ''}${overlay && routeLinks.has(l.id) ? ' route' : ''}${
+                      hitLinks.has(l.id) ? ' match' : ''
+                    }`}
                     x1={a.x}
                     y1={a.y}
                     x2={b.x}
@@ -813,7 +946,8 @@ export default function App() {
               selected={selectedRoom?.id === room.id}
               overlay={overlay}
               color={colors.get(room.region)}
-              dimmed={overlay && hasRoute && room.step === 0}
+              dimmed={searching ? !hitRooms.has(room.id) : overlay && hasRoute && room.step === 0}
+              matched={searching && hitRooms.has(room.id)}
               mode={mode}
               pending={pending}
               onPointerDown={onRoomPointerDown}
@@ -825,6 +959,26 @@ export default function App() {
 
         {map.rooms.length === 0 && mode === 'select' && (
           <div className="empty">Press N (or click New Room) to add your first room.</div>
+        )}
+
+        {searching && hits.length > 0 && (
+          <div className="results" role="listbox" aria-label="Search results" onPointerDown={(e) => e.stopPropagation()}>
+            {hits.map((h, i) => (
+              <button
+                key={`${h.kind}:${h.id}`}
+                type="button"
+                role="option"
+                aria-selected={i === cursor}
+                className={`result${i === cursor ? ' current' : ''}`}
+                onClick={() => goToHit(h, i)}
+              >
+                <span className="result-title">{h.title}</span>
+                <span className="result-meta">
+                  {h.field}: {h.snippet}
+                </span>
+              </button>
+            ))}
+          </div>
         )}
 
         {colors.size > 0 && (
@@ -891,6 +1045,7 @@ export default function App() {
         <EditDialog
           title="Room name"
           initial={dialogRoom.name}
+          eachWord
           onCancel={() => setDialog(null)}
           onSave={(v) => {
             change((m) => ({
@@ -948,6 +1103,7 @@ export default function App() {
           initial={fieldDialog.initial(dialogRoom)}
           onCancel={() => setDialog(null)}
           onSave={(v) => {
+            if (dialog.kind === 'region') rememberRegion(v.trim())
             change((m) => ({
               ...m,
               rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, ...fieldDialog.patch(v) } : r)),

@@ -8,6 +8,7 @@ const INK = '#1f2328'
 const MUTED = '#59636e'
 const DANGER = '#c62828'
 const ROUTE = '#1a73e8'
+const LABEL = '#14762f'
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -157,7 +158,7 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
     const b = points.get(`${l.id}:to`)
     if (!a || !b || !l.label) continue
     out.push(
-      `<text x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="${INK}" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}</text>`,
+      `<text x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="250" fill="${LABEL}" stroke="#ffffff" stroke-width="1" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}</text>`,
     )
   }
 

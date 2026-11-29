@@ -11,6 +11,7 @@
   --line: #3a4252;
   --grid-dot: #c3c9d4;
   --danger: #c73a3a;
+  --label: #14762f;
   --shadow: 0 6px 20px rgba(20, 30, 50, 0.18);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -32,6 +33,7 @@
     --line: #aab3c4;
     --grid-dot: #2f3643;
     --danger: #f07070;
+    --label: #5eea8a;
     --shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
   }
 }

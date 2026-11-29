@@ -11,6 +11,7 @@ An app for mapping areas and tracking objects while playing interactive fiction 
   - click a line to toggle solid/dashed; add arrows for one-way passages; add short labels ("up", "in", …)
 - **Tidy** – snaps rooms to a grid and separates overlapping rooms
 - **Zoom and scroll** – an infinite canvas
+- **New map** – the New Map button clears the canvas; Undo brings the old map back
 - **Save / Load** – maps are stored as JSON files (one file per game); the current map is also autosaved in the browser
 - **Undo / redo**
 
