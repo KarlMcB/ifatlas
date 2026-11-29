@@ -277,11 +277,12 @@ kbd {
 
 .link-label {
   fill: var(--text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   paint-order: stroke;
   stroke: var(--bg);
-  stroke-width: 5px;
+  stroke-width: 3px;
+  stroke-linejoin: round;
   pointer-events: none;
 }
 

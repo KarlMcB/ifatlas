@@ -157,7 +157,7 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
     const b = points.get(`${l.id}:to`)
     if (!a || !b || !l.label) continue
     out.push(
-      `<text x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="${INK}" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}</text>`,
+      `<text x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="${INK}" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}</text>`,
     )
   }
 

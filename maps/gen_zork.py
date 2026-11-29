@@ -51,7 +51,7 @@ L('cbottom', 'e', 'rainbow', 'w', 'N')
 L('rainbow', 'e', 'falls', 'w', 'rainbow (wave sceptre first)', True)
 L('falls', 'n', 'beach', 's', 'N x2')
 L('beach', 'ne', 'scave', 'sw', 'NE')
-L('west', 'w', 'barrow', 'e', 'secret path appears when all treasures are cased', True)
+L('west', 'w', 'barrow', 'e', 'SW path', True)
 
 # ---------------- CELLAR AREA & MAZE (Step 2) ----------------
 R('cellar', 'Cellar', 4, 12, '[Step 2] Entering = +25. Drop the egg here so the Thief finds and opens it. SAVE before the troll.', ['(drop egg here)'])
