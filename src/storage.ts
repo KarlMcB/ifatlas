@@ -2,7 +2,7 @@ import { MIN_H, MIN_W } from './geometry.ts'
 import { SIDES } from './types.ts'
 import type { Anchor, ArrowMode, Link, MapData, Room, Side } from './types.ts'
 
-const FILE_VERSION = 1
+const FILE_VERSION = 2
 const ARROWS: ArrowMode[] = ['none', 'to', 'from']
 
 export function serializeMap(map: MapData): string {
@@ -12,6 +12,9 @@ export function serializeMap(map: MapData): string {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
+
+const strList = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((i): i is string => typeof i === 'string') : []
 
 function parseAnchor(v: unknown, roomIds: Set<string>): Anchor | null {
   if (!isObj(v) || typeof v.roomId !== 'string' || !roomIds.has(v.roomId)) return null
@@ -42,7 +45,12 @@ export function parseMap(text: string): MapData {
       w: Math.max(MIN_W, num(r.w, MIN_W)),
       h: Math.max(MIN_H, num(r.h, MIN_H)),
       description: str(r.description),
-      items: Array.isArray(r.items) ? r.items.filter((i): i is string => typeof i === 'string') : [],
+      items: strList(r.items),
+      uses: strList(r.uses),
+      step: Math.max(0, Math.round(num(r.step, 0))),
+      region: str(r.region).trim(),
+      puzzle: str(r.puzzle),
+      danger: str(r.danger),
     })
   }
 

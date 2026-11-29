@@ -1,0 +1,1807 @@
+{
+  "app": "ifmapper",
+  "version": 1,
+  "rooms": [
+    {
+      "id": "r-west",
+      "name": "West of House",
+      "x": 480,
+      "y": 640,
+      "w": 160,
+      "h": 100,
+      "description": "Start. Open mailbox, get leaflet, read, drop.",
+      "items": [
+        "mailbox",
+        "leaflet"
+      ],
+      "uses": [],
+      "step": 1,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-north",
+      "name": "North of House",
+      "x": 720,
+      "y": 480,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 2,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-fpath",
+      "name": "Forest Path",
+      "x": 720,
+      "y": 320,
+      "w": 160,
+      "h": 100,
+      "description": "Climb the tree.",
+      "items": [],
+      "uses": [],
+      "step": 3,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-tree",
+      "name": "Up a Tree",
+      "x": 720,
+      "y": 160,
+      "w": 160,
+      "h": 100,
+      "description": "Get egg from nest, go down. Then TRY to open it (fails) - essential so the Thief can open it later.",
+      "items": [
+        "jeweled egg (TREASURE: 5 take / 5 case)"
+      ],
+      "uses": [],
+      "step": 4,
+      "region": "Above Ground",
+      "puzzle": "Try to OPEN the egg (it fails). Required so the Thief can open it later.",
+      "danger": ""
+    },
+    {
+      "id": "r-forest",
+      "name": "Forest",
+      "x": 480,
+      "y": 320,
+      "w": 160,
+      "h": 100,
+      "description": "Where praying at the Altar teleports you.",
+      "items": [],
+      "uses": [],
+      "step": 33,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-behind",
+      "name": "Behind House",
+      "x": 960,
+      "y": 480,
+      "w": 160,
+      "h": 100,
+      "description": "Open the window, enter the house.",
+      "items": [],
+      "uses": [],
+      "step": 5,
+      "region": "Above Ground",
+      "puzzle": "Open the window to get into the Kitchen.",
+      "danger": ""
+    },
+    {
+      "id": "r-kitchen",
+      "name": "Kitchen",
+      "x": 960,
+      "y": 640,
+      "w": 160,
+      "h": 100,
+      "description": "Get sack and bottle. Sack holds lunch + garlic. KEEP the garlic and the sack. Entering house = +10.",
+      "items": [
+        "brown sack",
+        "lunch",
+        "clove of garlic",
+        "bottle of water"
+      ],
+      "uses": [],
+      "step": 6,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-living",
+      "name": "Living Room",
+      "x": 720,
+      "y": 640,
+      "w": 160,
+      "h": 100,
+      "description": "Get sword and lantern. Move rug, open trap door, turn on lamp, go down. TROPHY CASE is here: every treasure goes in it. Trap door stays open once you know another exit.",
+      "items": [
+        "sword",
+        "lantern",
+        "trophy case"
+      ],
+      "uses": [
+        "trophy case: put EVERY treasure here",
+        "lamp: turn on before going down"
+      ],
+      "step": 7,
+      "region": "Above Ground",
+      "puzzle": "Move rug, open trap door. Once you know another exit the trap door stays open.",
+      "danger": ""
+    },
+    {
+      "id": "r-attic",
+      "name": "Attic",
+      "x": 1200,
+      "y": 640,
+      "w": 160,
+      "h": 100,
+      "description": "Get rope (for Dome Room). Come back later for the nasty knife (best weapon vs the Thief).",
+      "items": [
+        "rope",
+        "nasty knife"
+      ],
+      "uses": [],
+      "step": 26,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-clearing",
+      "name": "Clearing",
+      "x": 1200,
+      "y": 480,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 0,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-canyon",
+      "name": "Canyon View",
+      "x": 1440,
+      "y": 480,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 0,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-ledge",
+      "name": "Rocky Ledge",
+      "x": 1440,
+      "y": 640,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 0,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-cbottom",
+      "name": "Canyon Bottom",
+      "x": 1440,
+      "y": 800,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 0,
+      "region": "Above Ground",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-rainbow",
+      "name": "End of Rainbow",
+      "x": 1920,
+      "y": 800,
+      "w": 160,
+      "h": 100,
+      "description": "Reach by waving the sceptre at Aragain Falls. Pot of gold is here, but carrying too much to take it first time. Thief may steal it (counts as underground).",
+      "items": [
+        "pot of gold (TREASURE: 10 take / 10 case)"
+      ],
+      "uses": [],
+      "step": 40,
+      "region": "Old Man River",
+      "puzzle": "",
+      "danger": "The Thief may have taken the pot of gold; you get it back when you kill him."
+    },
+    {
+      "id": "r-falls",
+      "name": "Aragain Falls",
+      "x": 2400,
+      "y": 800,
+      "w": 160,
+      "h": 100,
+      "description": "Wave the sceptre to make the rainbow solid, then go west x2.",
+      "items": [],
+      "uses": [
+        "sceptre: wave it"
+      ],
+      "step": 39,
+      "region": "Old Man River",
+      "puzzle": "Wave the sceptre to solidify the rainbow, then go west x2.",
+      "danger": ""
+    },
+    {
+      "id": "r-beach",
+      "name": "Sandy Beach",
+      "x": 2640,
+      "y": 480,
+      "w": 160,
+      "h": 100,
+      "description": "Boat lands here (east of the river). Stand up out of the boat. Get shovel. Open buoy for emerald.",
+      "items": [
+        "shovel",
+        "emerald in red buoy (TREASURE: 5 / 10)"
+      ],
+      "uses": [
+        "stand up out of the boat",
+        "open the red buoy"
+      ],
+      "step": 37,
+      "region": "Old Man River",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-scave",
+      "name": "Sandy Cave",
+      "x": 2880,
+      "y": 320,
+      "w": 160,
+      "h": 100,
+      "description": "Dig with the shovel 4 times. Drop shovel, take scarab.",
+      "items": [
+        "scarab (TREASURE: 5 / 5)"
+      ],
+      "uses": [
+        "shovel: dig 4 times"
+      ],
+      "step": 38,
+      "region": "Old Man River",
+      "puzzle": "Dig 4 times with the shovel to find the scarab.",
+      "danger": ""
+    },
+    {
+      "id": "r-barrow",
+      "name": "Stone Barrow",
+      "x": 240,
+      "y": 640,
+      "w": 160,
+      "h": 100,
+      "description": "END. Enter after the secret path appears. Leads to Zork II.",
+      "items": [],
+      "uses": [],
+      "step": 53,
+      "region": "Treasure Room & Barrow",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-cellar",
+      "name": "Cellar",
+      "x": 960,
+      "y": 1920,
+      "w": 160,
+      "h": 100,
+      "description": "Entering = +25. Drop the egg here so the Thief finds and opens it. SAVE before the troll.",
+      "items": [
+        "(drop egg here)"
+      ],
+      "uses": [
+        "egg: drop it so the Thief can open it"
+      ],
+      "step": 8,
+      "region": "Cellar & Maze",
+      "puzzle": "",
+      "danger": "Save before going north to fight the troll."
+    },
+    {
+      "id": "r-troll",
+      "name": "Troll Room",
+      "x": 960,
+      "y": 1760,
+      "w": 160,
+      "h": 100,
+      "description": "DANGER: kill the troll with the SWORD (repeat; save/restore as needed). Killing it = +5. Then drop the sword.",
+      "items": [
+        "troll"
+      ],
+      "uses": [
+        "sword: attack the troll, then drop the sword"
+      ],
+      "step": 9,
+      "region": "Cellar & Maze",
+      "puzzle": "Kill with the sword. Repeat, save/restore as needed.",
+      "danger": "The troll can kill you. Save first; restore if you die."
+    },
+    {
+      "id": "r-maze",
+      "name": "Maze",
+      "x": 720,
+      "y": 1760,
+      "w": 160,
+      "h": 100,
+      "description": "Enter west from Troll Room. Route to Skeleton Room: W, W, up. Route to Cyclops Room: SW, E, S, SE. Grating (unlock with skeleton key) is an alternate exit up to the Clearing.",
+      "items": [],
+      "uses": [],
+      "step": 10,
+      "region": "Cellar & Maze",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-skel",
+      "name": "Skeleton Room (Maze)",
+      "x": 480,
+      "y": 1760,
+      "w": 160,
+      "h": 100,
+      "description": "SAVE here (Thief may steal the key). If too heavy, you are wounded: wait to heal.",
+      "items": [
+        "bag of coins (TREASURE: 10 / 5)",
+        "skeleton key"
+      ],
+      "uses": [],
+      "step": 11,
+      "region": "Cellar & Maze",
+      "puzzle": "",
+      "danger": "Save here: the Thief may steal the skeleton key before you use it."
+    },
+    {
+      "id": "r-cyclops",
+      "name": "Cyclops Room",
+      "x": 720,
+      "y": 1600,
+      "w": 160,
+      "h": 100,
+      "description": "Say \"Odysseus\" (opens a direct path west to the Living Room) OR give lunch then water. No score difference. Treasure Room is up.",
+      "items": [
+        "cyclops"
+      ],
+      "uses": [
+        "say \"Odysseus\"  OR  give lunch, then water"
+      ],
+      "step": 12,
+      "region": "Cellar & Maze",
+      "puzzle": "Say \"Odysseus\" (opens a shortcut to the Living Room) or give lunch then water.",
+      "danger": ""
+    },
+    {
+      "id": "r-treasure",
+      "name": "Treasure Room",
+      "x": 480,
+      "y": 1600,
+      "w": 160,
+      "h": 100,
+      "description": "Entering = +25. DANGER: Thief lives here. SAVE first. Kill him with the nasty knife. Take chalice, egg, and stolen treasures.",
+      "items": [
+        "silver chalice (TREASURE: 10 / 5)",
+        "your egg (now open: clockwork canary)"
+      ],
+      "uses": [
+        "nasty knife: kill the Thief"
+      ],
+      "step": 52,
+      "region": "Treasure Room & Barrow",
+      "puzzle": "Kill the Thief with the nasty knife; he drops everything he stole.",
+      "danger": "The Thief is here and can kill you. Save first; use the nasty knife."
+    },
+    {
+      "id": "r-chasm",
+      "name": "East of Chasm",
+      "x": 960,
+      "y": 2080,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 13,
+      "region": "Cellar & Maze",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-gallery",
+      "name": "Gallery",
+      "x": 1200,
+      "y": 2080,
+      "w": 160,
+      "h": 100,
+      "description": "Get the painting, take it up to the trophy case.",
+      "items": [
+        "painting (TREASURE: 4 / 6)"
+      ],
+      "uses": [],
+      "step": 14,
+      "region": "Cellar & Maze",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-ewp",
+      "name": "East-West Passage",
+      "x": 1200,
+      "y": 1760,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 15,
+      "region": "Cellar & Maze",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-round",
+      "name": "Round Room",
+      "x": 1440,
+      "y": 1760,
+      "w": 160,
+      "h": 100,
+      "description": "Hub: east to Loud Room, southeast to Engravings Cave, south to Narrow Passage.",
+      "items": [],
+      "uses": [],
+      "step": 16,
+      "region": "Cellar & Maze",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-loud",
+      "name": "Loud Room",
+      "x": 1680,
+      "y": 1760,
+      "w": 160,
+      "h": 100,
+      "description": "Type \"echo\" to quiet the room, then take the platinum bar. Up from here leads to the Dam area.",
+      "items": [
+        "platinum bar (TREASURE: 10 / 5)"
+      ],
+      "uses": [
+        "say \"echo\""
+      ],
+      "step": 17,
+      "region": "Dam & Reservoir",
+      "puzzle": "Type \"echo\" to quiet the room, then take the bar.",
+      "danger": ""
+    },
+    {
+      "id": "r-engr",
+      "name": "Engravings Cave",
+      "x": 1680,
+      "y": 1920,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 27,
+      "region": "Cellar & Maze",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-dome",
+      "name": "Dome Room",
+      "x": 1920,
+      "y": 1920,
+      "w": 160,
+      "h": 100,
+      "description": "Tie the rope to the railing, go down.",
+      "items": [],
+      "uses": [
+        "rope: tie to the railing"
+      ],
+      "step": 28,
+      "region": "Temple Area",
+      "puzzle": "Tie the rope to the railing and climb down.",
+      "danger": ""
+    },
+    {
+      "id": "r-narrow",
+      "name": "Narrow Passage",
+      "x": 1440,
+      "y": 1920,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 41,
+      "region": "Coal Mine",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-canyondeep",
+      "name": "Deep Canyon",
+      "x": 1920,
+      "y": 1760,
+      "w": 160,
+      "h": 100,
+      "description": "",
+      "items": [],
+      "uses": [],
+      "step": 18,
+      "region": "Dam & Reservoir",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-dam",
+      "name": "Dam",
+      "x": 2160,
+      "y": 1600,
+      "w": 160,
+      "h": 100,
+      "description": "Turn the bolt with the wrench (after pushing the yellow button in the Maintenance Room). Then drop the wrench.",
+      "items": [],
+      "uses": [
+        "wrench: turn the bolt, then drop it"
+      ],
+      "step": 19,
+      "region": "Dam & Reservoir",
+      "puzzle": "Push the yellow button in the Maintenance Room, then turn the bolt with the wrench.",
+      "danger": ""
+    },
+    {
+      "id": "r-lobby",
+      "name": "Dam Lobby",
+      "x": 2160,
+      "y": 1440,
+      "w": 160,
+      "h": 100,
+      "description": "Get the matchbook.",
+      "items": [
+        "matchbook"
+      ],
+      "uses": [],
+      "step": 20,
+      "region": "Dam & Reservoir",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-maint",
+      "name": "Maintenance Room",
+      "x": 2160,
+      "y": 1280,
+      "w": 160,
+      "h": 100,
+      "description": "Get wrench and screwdriver. Push the YELLOW button (releases the bolt).",
+      "items": [
+        "wrench",
+        "screwdriver"
+      ],
+      "uses": [],
+      "step": 21,
+      "region": "Dam & Reservoir",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-resS",
+      "name": "Reservoir South",
+      "x": 1920,
+      "y": 1600,
+      "w": 160,
+      "h": 100,
+      "description": "After turning the bolt, wait 2 turns for the reservoir to drain.",
+      "items": [],
+      "uses": [],
+      "step": 22,
+      "region": "Dam & Reservoir",
+      "puzzle": "Wait 2 turns for the reservoir to drain.",
+      "danger": ""
+    },
+    {
+      "id": "r-res",
+      "name": "Reservoir",
+      "x": 1920,
+      "y": 1440,
+      "w": 160,
+      "h": 100,
+      "description": "Take the trunk of jewels (when drained).",
+      "items": [
+        "trunk of jewels (TREASURE: 15 / 5)"
+      ],
+      "uses": [],
+      "step": 23,
+      "region": "Dam & Reservoir",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-resN",
+      "name": "Reservoir North",
+      "x": 1920,
+      "y": 1280,
+      "w": 160,
+      "h": 100,
+      "description": "Get the air pump (needed for the boat).",
+      "items": [
+        "air pump"
+      ],
+      "uses": [],
+      "step": 24,
+      "region": "Dam & Reservoir",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-atlantis",
+      "name": "Atlantis Room",
+      "x": 1920,
+      "y": 1120,
+      "w": 160,
+      "h": 100,
+      "description": "Get the crystal trident. Return: up, N, N, W, then down the Slide Room to the Cellar.",
+      "items": [
+        "crystal trident (TREASURE: 4 / 11)"
+      ],
+      "uses": [],
+      "step": 25,
+      "region": "Dam & Reservoir",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-dambase",
+      "name": "Dam Base",
+      "x": 2640,
+      "y": 1600,
+      "w": 160,
+      "h": 100,
+      "description": "Inflate the pile of plastic with the pump. Drop the pump. Put screwdriver + sceptre in the sack (sharp). Board the boat and launch, wait ~4 turns; grab the red buoy; go east to Sandy Beach.",
+      "items": [
+        "pile of plastic (boat)"
+      ],
+      "uses": [
+        "air pump: inflate the boat",
+        "sack: carry screwdriver + sceptre"
+      ],
+      "step": 36,
+      "region": "Old Man River",
+      "puzzle": "Inflate boat with pump. Sharp items (sceptre, screwdriver) puncture it.",
+      "danger": "Do not board the boat carrying sharp items."
+    },
+    {
+      "id": "r-torch",
+      "name": "Torch Room",
+      "x": 1920,
+      "y": 2080,
+      "w": 160,
+      "h": 100,
+      "description": "Get the torch, turn OFF the lamp (the torch is a light). Go south to the Temple. SAVE: the Thief may steal the torch.",
+      "items": [
+        "ivory torch (TREASURE: 14 / 6)"
+      ],
+      "uses": [],
+      "step": 29,
+      "region": "Temple Area",
+      "puzzle": "",
+      "danger": "Save: the Thief may steal the torch and leave you in the dark (grue)."
+    },
+    {
+      "id": "r-temple",
+      "name": "Temple",
+      "x": 1920,
+      "y": 2240,
+      "w": 160,
+      "h": 100,
+      "description": "Drop everything but the torch. You return here to pick up the matchbook and bell.",
+      "items": [
+        "bell",
+        "matchbook (if dropped)"
+      ],
+      "uses": [],
+      "step": 30,
+      "region": "Temple Area",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-egypt",
+      "name": "Egyptian Room",
+      "x": 2160,
+      "y": 2240,
+      "w": 160,
+      "h": 100,
+      "description": "Get the coffin; open it, take the sceptre.",
+      "items": [
+        "gold coffin (TREASURE: 10 / 15)",
+        "sceptre (TREASURE: 4 / 6)"
+      ],
+      "uses": [
+        "open the coffin"
+      ],
+      "step": 31,
+      "region": "Temple Area",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-altar",
+      "name": "Altar",
+      "x": 1920,
+      "y": 2400,
+      "w": 160,
+      "h": 100,
+      "description": "Pray here to be teleported to the Forest (quick way home). Later: take candles + black book, put out candles, then go down x2.",
+      "items": [
+        "candles",
+        "black book"
+      ],
+      "uses": [],
+      "step": 32,
+      "region": "Temple Area",
+      "puzzle": "PRAY here to be teleported to the Forest (E, S, E, in, W gets you to the Living Room).",
+      "danger": ""
+    },
+    {
+      "id": "r-hades",
+      "name": "Entrance to Hades",
+      "x": 1920,
+      "y": 2560,
+      "w": 160,
+      "h": 100,
+      "description": "Ring bell (you drop it and the candles). Pick up candles, light match, light candles, read the book, put out candles, drop the book. Then go south.",
+      "items": [],
+      "uses": [
+        "bell",
+        "candles + match",
+        "black book (read here only)"
+      ],
+      "step": 34,
+      "region": "Temple Area",
+      "puzzle": "Ring bell, pick up candles, light match and candles, read book, put out candles.",
+      "danger": ""
+    },
+    {
+      "id": "r-dead",
+      "name": "Land of the Dead",
+      "x": 1920,
+      "y": 2720,
+      "w": 160,
+      "h": 100,
+      "description": "Get the crystal skull.",
+      "items": [
+        "crystal skull (TREASURE: 10 / 10)"
+      ],
+      "uses": [],
+      "step": 35,
+      "region": "Temple Area",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-mirrorS",
+      "name": "Mirror Room (south)",
+      "x": 1440,
+      "y": 2080,
+      "w": 160,
+      "h": 100,
+      "description": "Touch the mirror: you swap to the north Mirror Room.",
+      "items": [],
+      "uses": [],
+      "step": 42,
+      "region": "Coal Mine",
+      "puzzle": "Touch the mirror to swap to the north Mirror Room.",
+      "danger": ""
+    },
+    {
+      "id": "r-mirrorN",
+      "name": "Mirror Room (north)",
+      "x": 1440,
+      "y": 2240,
+      "w": 160,
+      "h": 100,
+      "description": "Reached by touching the mirror. Route to the Bat Room: N, W, N, W, N.",
+      "items": [],
+      "uses": [],
+      "step": 43,
+      "region": "Coal Mine",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-bat",
+      "name": "Bat Room",
+      "x": 1440,
+      "y": 2560,
+      "w": 160,
+      "h": 100,
+      "description": "Hold the garlic (take it OUT of the sack) so the vampire bat ignores you. Get the jade figurine.",
+      "items": [
+        "jade figurine (TREASURE: 5 / 5)"
+      ],
+      "uses": [
+        "garlic: hold it (out of the sack)"
+      ],
+      "step": 44,
+      "region": "Coal Mine",
+      "puzzle": "Hold the garlic or the bat carries you off.",
+      "danger": "Without the garlic the bat drops you in a random spot."
+    },
+    {
+      "id": "r-shaft",
+      "name": "Shaft Room",
+      "x": 1680,
+      "y": 2560,
+      "w": 160,
+      "h": 100,
+      "description": "Put candles + screwdriver in the basket. Drop the torch, light the lantern. Coal later goes in the basket; lower it.",
+      "items": [
+        "basket"
+      ],
+      "uses": [
+        "basket: candles, screwdriver, coal",
+        "lantern on, torch off"
+      ],
+      "step": 45,
+      "region": "Coal Mine",
+      "puzzle": "Lower the basket to bring items down to the Drafty Room.",
+      "danger": ""
+    },
+    {
+      "id": "r-gas",
+      "name": "Gas Room",
+      "x": 1680,
+      "y": 2720,
+      "w": 160,
+      "h": 100,
+      "description": "DANGER: no open flame here (torch, lit candles). Get the bracelet.",
+      "items": [
+        "sapphire bracelet (TREASURE: 5 / 5)"
+      ],
+      "uses": [],
+      "step": 46,
+      "region": "Coal Mine",
+      "puzzle": "",
+      "danger": "No open flame (torch, lit candles): the room explodes."
+    },
+    {
+      "id": "r-ladder",
+      "name": "Ladder Bottom",
+      "x": 1680,
+      "y": 3040,
+      "w": 160,
+      "h": 100,
+      "description": "Reached by E, NE, SE, SW, down, down from the Gas Room.",
+      "items": [],
+      "uses": [],
+      "step": 47,
+      "region": "Coal Mine",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-dead2",
+      "name": "Dead End (coal)",
+      "x": 1680,
+      "y": 3200,
+      "w": 160,
+      "h": 100,
+      "description": "Get the coal.",
+      "items": [
+        "coal"
+      ],
+      "uses": [],
+      "step": 48,
+      "region": "Coal Mine",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-timber",
+      "name": "Timber Room",
+      "x": 1440,
+      "y": 3040,
+      "w": 160,
+      "h": 100,
+      "description": "Drop everything (and the timber) here, continue west.",
+      "items": [],
+      "uses": [],
+      "step": 49,
+      "region": "Coal Mine",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-drafty",
+      "name": "Drafty Room",
+      "x": 1200,
+      "y": 3040,
+      "w": 160,
+      "h": 100,
+      "description": "Entering = +13. Basket arrives here: take the coal, screwdriver, candles.",
+      "items": [
+        "basket (lowered)"
+      ],
+      "uses": [],
+      "step": 50,
+      "region": "Coal Mine",
+      "puzzle": "",
+      "danger": ""
+    },
+    {
+      "id": "r-machine",
+      "name": "Machine Room",
+      "x": 1200,
+      "y": 3200,
+      "w": 160,
+      "h": 100,
+      "description": "Open machine, put coal in, close it. Turn the switch with the screwdriver. Open it, take the diamond.",
+      "items": [
+        "diamond (TREASURE: 10 / 10)"
+      ],
+      "uses": [
+        "coal in machine; turn switch with screwdriver"
+      ],
+      "step": 51,
+      "region": "Coal Mine",
+      "puzzle": "Coal in the machine, close it, turn the switch with the screwdriver.",
+      "danger": ""
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "roomId": "r-west",
+        "side": "ne"
+      },
+      "to": {
+        "roomId": "r-north",
+        "side": "sw"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l2",
+      "from": {
+        "roomId": "r-north",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-fpath",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l3",
+      "from": {
+        "roomId": "r-fpath",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-tree",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "up / down"
+    },
+    {
+      "id": "l4",
+      "from": {
+        "roomId": "r-fpath",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-forest",
+        "side": "e"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "W"
+    },
+    {
+      "id": "l5",
+      "from": {
+        "roomId": "r-north",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-behind",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l6",
+      "from": {
+        "roomId": "r-behind",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-kitchen",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "window (open first)"
+    },
+    {
+      "id": "l7",
+      "from": {
+        "roomId": "r-kitchen",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-living",
+        "side": "e"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "W / E"
+    },
+    {
+      "id": "l8",
+      "from": {
+        "roomId": "r-kitchen",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-attic",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "up / down"
+    },
+    {
+      "id": "l9",
+      "from": {
+        "roomId": "r-behind",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-clearing",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l10",
+      "from": {
+        "roomId": "r-clearing",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-canyon",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l11",
+      "from": {
+        "roomId": "r-canyon",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-ledge",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "down"
+    },
+    {
+      "id": "l12",
+      "from": {
+        "roomId": "r-ledge",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-cbottom",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "down"
+    },
+    {
+      "id": "l13",
+      "from": {
+        "roomId": "r-cbottom",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-rainbow",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l14",
+      "from": {
+        "roomId": "r-rainbow",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-falls",
+        "side": "w"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "rainbow (wave sceptre first)"
+    },
+    {
+      "id": "l15",
+      "from": {
+        "roomId": "r-falls",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-beach",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N x2"
+    },
+    {
+      "id": "l16",
+      "from": {
+        "roomId": "r-beach",
+        "side": "ne"
+      },
+      "to": {
+        "roomId": "r-scave",
+        "side": "sw"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "NE"
+    },
+    {
+      "id": "l17",
+      "from": {
+        "roomId": "r-west",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-barrow",
+        "side": "e"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "secret path appears when all treasures are cased"
+    },
+    {
+      "id": "l18",
+      "from": {
+        "roomId": "r-living",
+        "side": "sw"
+      },
+      "to": {
+        "roomId": "r-cellar",
+        "side": "nw"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "trap door (down)"
+    },
+    {
+      "id": "l19",
+      "from": {
+        "roomId": "r-cellar",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-troll",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l20",
+      "from": {
+        "roomId": "r-troll",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-maze",
+        "side": "e"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "W"
+    },
+    {
+      "id": "l21",
+      "from": {
+        "roomId": "r-maze",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-skel",
+        "side": "e"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "W, W, up"
+    },
+    {
+      "id": "l22",
+      "from": {
+        "roomId": "r-maze",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-cyclops",
+        "side": "s"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "SW, E, S, SE"
+    },
+    {
+      "id": "l23",
+      "from": {
+        "roomId": "r-cyclops",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-treasure",
+        "side": "e"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "up"
+    },
+    {
+      "id": "l24",
+      "from": {
+        "roomId": "r-living",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-cyclops",
+        "side": "n"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "W x2 (after \"Odysseus\")"
+    },
+    {
+      "id": "l25",
+      "from": {
+        "roomId": "r-cellar",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-chasm",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S"
+    },
+    {
+      "id": "l26",
+      "from": {
+        "roomId": "r-chasm",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-gallery",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l27",
+      "from": {
+        "roomId": "r-troll",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-ewp",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l28",
+      "from": {
+        "roomId": "r-ewp",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-round",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l29",
+      "from": {
+        "roomId": "r-round",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-loud",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l30",
+      "from": {
+        "roomId": "r-round",
+        "side": "se"
+      },
+      "to": {
+        "roomId": "r-engr",
+        "side": "nw"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "SE"
+    },
+    {
+      "id": "l31",
+      "from": {
+        "roomId": "r-engr",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-dome",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l32",
+      "from": {
+        "roomId": "r-round",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-narrow",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S"
+    },
+    {
+      "id": "l33",
+      "from": {
+        "roomId": "r-loud",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-canyondeep",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "up"
+    },
+    {
+      "id": "l34",
+      "from": {
+        "roomId": "r-canyondeep",
+        "side": "ne"
+      },
+      "to": {
+        "roomId": "r-dam",
+        "side": "sw"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l35",
+      "from": {
+        "roomId": "r-dam",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-lobby",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l36",
+      "from": {
+        "roomId": "r-lobby",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-maint",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l37",
+      "from": {
+        "roomId": "r-dam",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-resS",
+        "side": "e"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "W"
+    },
+    {
+      "id": "l38",
+      "from": {
+        "roomId": "r-resS",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-res",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l39",
+      "from": {
+        "roomId": "r-res",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-resN",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l40",
+      "from": {
+        "roomId": "r-resN",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-atlantis",
+        "side": "s"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N"
+    },
+    {
+      "id": "l41",
+      "from": {
+        "roomId": "r-dam",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-dambase",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "down / E"
+    },
+    {
+      "id": "l42",
+      "from": {
+        "roomId": "r-dambase",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "r-beach",
+        "side": "s"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "boat down the Frigid River (red buoy, ~4 turns)"
+    },
+    {
+      "id": "l43",
+      "from": {
+        "roomId": "r-dome",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-torch",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "down (tie rope to railing)"
+    },
+    {
+      "id": "l44",
+      "from": {
+        "roomId": "r-torch",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-temple",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S"
+    },
+    {
+      "id": "l45",
+      "from": {
+        "roomId": "r-temple",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-egypt",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l46",
+      "from": {
+        "roomId": "r-temple",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-altar",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S"
+    },
+    {
+      "id": "l47",
+      "from": {
+        "roomId": "r-altar",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-hades",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "down x2"
+    },
+    {
+      "id": "l48",
+      "from": {
+        "roomId": "r-hades",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-dead",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S"
+    },
+    {
+      "id": "l49",
+      "from": {
+        "roomId": "r-narrow",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-mirrorS",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S"
+    },
+    {
+      "id": "l50",
+      "from": {
+        "roomId": "r-mirrorS",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-mirrorN",
+        "side": "n"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "touch mirror (teleport)"
+    },
+    {
+      "id": "l51",
+      "from": {
+        "roomId": "r-mirrorN",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-bat",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N, W, N, W, N"
+    },
+    {
+      "id": "l52",
+      "from": {
+        "roomId": "r-bat",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "r-shaft",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E"
+    },
+    {
+      "id": "l53",
+      "from": {
+        "roomId": "r-shaft",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-gas",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "N, then down"
+    },
+    {
+      "id": "l54",
+      "from": {
+        "roomId": "r-gas",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-ladder",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E, NE, SE, SW, down x2"
+    },
+    {
+      "id": "l55",
+      "from": {
+        "roomId": "r-ladder",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-dead2",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S"
+    },
+    {
+      "id": "l56",
+      "from": {
+        "roomId": "r-ladder",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-timber",
+        "side": "e"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "W"
+    },
+    {
+      "id": "l57",
+      "from": {
+        "roomId": "r-timber",
+        "side": "w"
+      },
+      "to": {
+        "roomId": "r-drafty",
+        "side": "e"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "W"
+    },
+    {
+      "id": "l58",
+      "from": {
+        "roomId": "r-drafty",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "r-machine",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S"
+    },
+    {
+      "id": "l59",
+      "from": {
+        "roomId": "r-shaft",
+        "side": "sw"
+      },
+      "to": {
+        "roomId": "r-drafty",
+        "side": "ne"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "lower basket from the Shaft Room"
+    }
+  ]
+}

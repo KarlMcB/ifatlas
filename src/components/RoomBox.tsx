@@ -5,6 +5,11 @@ import type { Anchor, Mode, Room, Side } from '../types.ts'
 interface Props {
   room: Room
   selected: boolean
+  /** Walkthrough overlay: show step numbers and dim rooms that are not on the route. */
+  overlay: boolean
+  /** Colour of this room's region, if it has one. */
+  color?: string
+  dimmed: boolean
   mode: Mode
   pending: Anchor | null
   onPointerDown: (e: PointerEvent, room: Room) => void
@@ -44,6 +49,9 @@ function ItemsIcon() {
 export default function RoomBox({
   room,
   selected,
+  overlay,
+  color,
+  dimmed,
   mode,
   pending,
   onPointerDown,
@@ -52,12 +60,40 @@ export default function RoomBox({
 }: Props) {
   return (
     <div
-      className={`room${selected ? ' selected' : ''}`}
-      style={{ left: room.x, top: room.y, width: room.w, height: room.h }}
+      className={`room${selected ? ' selected' : ''}${room.danger ? ' has-danger' : ''}${dimmed ? ' dimmed' : ''}`}
+      style={{
+        left: room.x,
+        top: room.y,
+        width: room.w,
+        height: room.h,
+        ['--region' as string]: color ?? 'transparent',
+      }}
       onPointerDown={(e) => onPointerDown(e, room)}
     >
+      {room.region && <div className="room-stripe" />}
+      {overlay && room.step > 0 && <div className="step-badge">{room.step}</div>}
       <div className="room-name">{room.name}</div>
       <div className="room-icons">
+        {room.danger && (
+          <span className="icon danger-icon">
+            <b aria-label="Danger">⚠</b>
+            <span className="tip">
+              <strong>Danger</strong>
+              {'\n'}
+              {room.danger}
+            </span>
+          </span>
+        )}
+        {room.puzzle && (
+          <span className="icon puzzle-icon">
+            <b aria-label="Puzzle">?</b>
+            <span className="tip">
+              <strong>Puzzle</strong>
+              {'\n'}
+              {room.puzzle}
+            </span>
+          </span>
+        )}
         {room.description && (
           <span className="icon">
             <DescriptionIcon />
@@ -71,6 +107,19 @@ export default function RoomBox({
               <strong>Items</strong>
               <ul>
                 {room.items.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </span>
+          </span>
+        )}
+        {room.uses.length > 0 && (
+          <span className="icon uses-icon">
+            <b aria-label="Use here">→</b>
+            <span className="tip">
+              <strong>Use or drop here</strong>
+              <ul>
+                {room.uses.map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}
               </ul>

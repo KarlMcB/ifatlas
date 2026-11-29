@@ -18,11 +18,66 @@ import {
   snap,
   tidyRooms,
 } from './geometry.ts'
+import { buildSvg } from './exportSvg.ts'
+import { regionColors, routeLinkIds } from './regions.ts'
 import { parseMap, serializeMap } from './storage.ts'
 import type { Anchor, ArrowMode, MapData, Mode, Point, Room, Side, View } from './types.ts'
 
 type Selection = { type: 'room' | 'link'; id: string } | null
-type DialogState = { kind: 'name' | 'description' | 'items' | 'label'; id: string } | null
+type RoomField = 'puzzle' | 'danger' | 'uses' | 'step' | 'region'
+type DialogState = { kind: 'name' | 'description' | 'items' | 'label' | RoomField; id: string } | null
+
+interface FieldDialog {
+  title: string
+  hint: string
+  multiline: boolean
+  initial: (r: Room) => string
+  patch: (v: string) => Partial<Room>
+}
+
+/** The extra walkthrough fields, each edited through the same dialog. */
+const FIELD_DIALOGS: Record<RoomField, FieldDialog> = {
+  puzzle: {
+    title: 'Puzzle',
+    hint: 'What the puzzle is and how to solve it. Ctrl/Cmd+Enter saves.',
+    multiline: true,
+    initial: (r) => r.puzzle,
+    patch: (v) => ({ puzzle: v.trim() }),
+  },
+  danger: {
+    title: 'Danger',
+    hint: 'A warning: deaths, thieves, things to save before. Leave empty to clear.',
+    multiline: true,
+    initial: (r) => r.danger,
+    patch: (v) => ({ danger: v.trim() }),
+  },
+  uses: {
+    title: 'Use or drop here',
+    hint: 'Things you need to use, drop or give in this room. One per line.',
+    multiline: true,
+    initial: (r) => r.uses.join('\n'),
+    patch: (v) => ({
+      uses: v
+        .split('\n')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    }),
+  },
+  step: {
+    title: 'Walkthrough step',
+    hint: 'Order of first visit on the main route (1, 2, 3 …). Leave empty or 0 for none.',
+    multiline: false,
+    initial: (r) => (r.step > 0 ? String(r.step) : ''),
+    patch: (v) => ({ step: Math.max(0, Math.round(Number(v)) || 0) }),
+  },
+  region: {
+    title: 'Region',
+    hint: 'Area name, e.g. "Coal Mine". Rooms with the same name share a colour.',
+    multiline: false,
+    initial: (r) => r.region,
+    patch: (v) => ({ region: v.trim() }),
+  },
+}
 
 const STORAGE_KEY = 'ifmapper:autosave'
 const ARROW_CYCLE: ArrowMode[] = ['none', 'to', 'from', 'none']
@@ -46,12 +101,12 @@ function statusText(mode: Mode, pending: Anchor | null, selection: Selection): s
       : 'Click a side or corner handle on the first room. Esc cancels.'
   }
   if (selection?.type === 'room') {
-    return 'Room: drag to move, drag the corner to resize · D description · I items · E rename · Del delete'
+    return 'Room: drag to move · D description · I items · U use here · P puzzle · W danger · S step · G region · E rename · Del delete'
   }
   if (selection?.type === 'link') {
     return 'Line: click it to toggle solid/dashed · A arrow · E label · Del delete'
   }
-  return 'N new room · L draw line · T tidy · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
+  return 'N new room · L draw line · T tidy · R route overlay · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
 }
 
 export default function App() {
@@ -65,6 +120,7 @@ export default function App() {
   const [mouse, setMouse] = useState<Point | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [spaceHeld, setSpaceHeld] = useState(false)
+  const [overlay, setOverlay] = useState(false)
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
 
@@ -232,6 +288,11 @@ export default function App() {
       h: DEFAULT_H,
       description: '',
       items: [],
+      uses: [],
+      step: 0,
+      region: '',
+      puzzle: '',
+      danger: '',
     }
     change((m) => ({ ...m, rooms: [...m.rooms, room] }))
     setMode('select')
@@ -358,6 +419,20 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
+  const exportSvg = () => {
+    try {
+      const svg = buildSvg(mapRef.current, { title: 'Walkthrough Map', overlay })
+      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'ifmapper-map.svg'
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Could not export the map.')
+    }
+  }
+
   const onFileChosen = async (file: File | undefined) => {
     if (!file) return
     try {
@@ -453,6 +528,28 @@ export default function App() {
         e.preventDefault() // keep the keypress out of the dialog's input
         if (selectedRoom) setDialog({ kind: 'items', id: selectedRoom.id })
         break
+      case 'p':
+      case 'P':
+      case 'w':
+      case 'W':
+      case 'u':
+      case 'U':
+      case 's':
+      case 'S':
+      case 'g':
+      case 'G': {
+        if (!selectedRoom) break
+        e.preventDefault() // keep the keypress out of the dialog's input
+        const kind = ({ p: 'puzzle', w: 'danger', u: 'uses', s: 'step', g: 'region' } as const)[
+          e.key.toLowerCase() as 'p' | 'w' | 'u' | 's' | 'g'
+        ]
+        setDialog({ kind, id: selectedRoom.id })
+        break
+      }
+      case 'r':
+      case 'R':
+        setOverlay((o) => !o)
+        break
       case 'a':
       case 'A':
         if (selectedLink) cycleArrow(selectedLink.id)
@@ -537,10 +634,14 @@ export default function App() {
   /* ---------- derived ---------- */
 
   const linkPoints = useMemo(() => computeLinkPoints(map), [map])
+  const routeLinks = useMemo(() => routeLinkIds(map), [map])
+  const colors = useMemo(() => regionColors(map.rooms), [map.rooms])
+  const hasRoute = map.rooms.some((r) => r.step > 0)
   const roomsById = useMemo(() => new Map(map.rooms.map((r) => [r.id, r])), [map.rooms])
 
   const gridSize = GRID * view.zoom * (GRID * view.zoom < 8 ? 5 : 1)
   const dialogRoom = dialog && dialog.kind !== 'label' ? roomsById.get(dialog.id) : undefined
+  const fieldDialog = dialog && dialog.kind in FIELD_DIALOGS ? FIELD_DIALOGS[dialog.kind as RoomField] : undefined
   const dialogLink = dialog?.kind === 'label' ? map.links.find((l) => l.id === dialog.id) : undefined
   const popup = popupRoom ? roomsById.get(popupRoom) : undefined
 
@@ -568,6 +669,19 @@ export default function App() {
           </button>
           <button type="button" onClick={redo} disabled={!canRedo}>
             Redo
+          </button>
+        </div>
+        <div className="group">
+          <button
+            type="button"
+            className={overlay ? 'active' : ''}
+            onClick={() => setOverlay((o) => !o)}
+            title="Show walkthrough step numbers and highlight the route"
+          >
+            Route <kbd>R</kbd>
+          </button>
+          <button type="button" onClick={exportSvg} disabled={map.rooms.length === 0}>
+            Export SVG
           </button>
         </div>
         <div className="group">
@@ -659,7 +773,7 @@ export default function App() {
                     onClick={() => onLinkClick(l.id)}
                   />
                   <line
-                    className={`link${sel ? ' sel' : ''}`}
+                    className={`link${sel ? ' sel' : ''}${overlay && routeLinks.has(l.id) ? ' route' : ''}`}
                     x1={a.x}
                     y1={a.y}
                     x2={b.x}
@@ -697,6 +811,9 @@ export default function App() {
               key={room.id}
               room={room}
               selected={selectedRoom?.id === room.id}
+              overlay={overlay}
+              color={colors.get(room.region)}
+              dimmed={overlay && hasRoute && room.step === 0}
               mode={mode}
               pending={pending}
               onPointerDown={onRoomPointerDown}
@@ -708,6 +825,17 @@ export default function App() {
 
         {map.rooms.length === 0 && mode === 'select' && (
           <div className="empty">Press N (or click New Room) to add your first room.</div>
+        )}
+
+        {colors.size > 0 && (
+          <div className="legend" aria-label="Regions">
+            {[...colors].map(([name, color]) => (
+              <div key={name} className="legend-item" style={{ ['--region' as string]: color }}>
+                <span className="legend-swatch" />
+                {name}
+              </div>
+            ))}
+          </div>
         )}
 
         {popup && (
@@ -728,6 +856,21 @@ export default function App() {
             </button>
             <button type="button" onClick={() => setDialog({ kind: 'items', id: popup.id })}>
               {popup.items.length ? 'Edit items' : 'Add items'} <kbd>I</kbd>
+            </button>
+            <button type="button" onClick={() => setDialog({ kind: 'uses', id: popup.id })}>
+              {popup.uses.length ? 'Edit use here' : 'Add use here'} <kbd>U</kbd>
+            </button>
+            <button type="button" onClick={() => setDialog({ kind: 'puzzle', id: popup.id })}>
+              {popup.puzzle ? 'Edit puzzle' : 'Add puzzle'} <kbd>P</kbd>
+            </button>
+            <button type="button" onClick={() => setDialog({ kind: 'danger', id: popup.id })}>
+              {popup.danger ? 'Edit danger' : 'Add danger'} <kbd>W</kbd>
+            </button>
+            <button type="button" onClick={() => setDialog({ kind: 'step', id: popup.id })}>
+              {popup.step ? `Step ${popup.step}` : 'Set step'} <kbd>S</kbd>
+            </button>
+            <button type="button" onClick={() => setDialog({ kind: 'region', id: popup.id })}>
+              {popup.region ? 'Edit region' : 'Set region'} <kbd>G</kbd>
             </button>
             <button type="button" onClick={() => setDialog({ kind: 'name', id: popup.id })}>
               Rename <kbd>E</kbd>
@@ -791,6 +934,23 @@ export default function App() {
             change((m) => ({
               ...m,
               rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, items } : r)),
+            }))
+            setDialog(null)
+            setPopupRoom(null)
+          }}
+        />
+      )}
+      {dialog && dialogRoom && fieldDialog && (
+        <EditDialog
+          title={`${fieldDialog.title} – ${dialogRoom.name}`}
+          hint={fieldDialog.hint}
+          multiline={fieldDialog.multiline}
+          initial={fieldDialog.initial(dialogRoom)}
+          onCancel={() => setDialog(null)}
+          onSave={(v) => {
+            change((m) => ({
+              ...m,
+              rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, ...fieldDialog.patch(v) } : r)),
             }))
             setDialog(null)
             setPopupRoom(null)

@@ -22,7 +22,18 @@ export interface Room {
   w: number
   h: number
   description: string
+  /** Things found or picked up in this room. */
   items: string[]
+  /** Things you need to use or drop in this room. */
+  uses: string[]
+  /** Walkthrough order of first visit (0 = not on the main route). */
+  step: number
+  /** Area name used for colour grouping and the legend. */
+  region: string
+  /** The puzzle here and how to solve it. */
+  puzzle: string
+  /** A warning: death traps, thieves, things to save before. */
+  danger: string
 }
 
 export interface Link {
