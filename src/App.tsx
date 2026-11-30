@@ -26,7 +26,7 @@ import { buildSvg } from './exportSvg.ts'
 import { regionColors, routeLinkIds } from './regions.ts'
 import { searchMap } from './search.ts'
 import type { SearchHit } from './search.ts'
-import { parseMap, serializeMap } from './storage.ts'
+import { fileBase, parseMap, serializeMap } from './storage.ts'
 import type { Anchor, ArrowMode, MapData, Mode, Point, Room, Side, View } from './types.ts'
 
 type CommandId =
@@ -240,6 +240,7 @@ export default function App() {
   const past = useRef<MapData[]>([])
   const future = useRef<MapData[]>([])
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {})
+  const titleEdited = useRef(false)
   /** The region most recently set on a room; new rooms start in it. */
   const lastRegion = useRef(loadLastRegion())
 
@@ -485,6 +486,16 @@ export default function App() {
     rememberRegion(name)
   }
 
+  /** Edits the map title. The whole editing session is one undo step. */
+  const onTitleChange = (value: string) => {
+    if (!titleEdited.current) {
+      pushHistory()
+      titleEdited.current = true
+    }
+    const title = value.replace(/^\p{Ll}/u, (c) => c.toUpperCase())
+    setMap((m) => ({ ...m, title }))
+  }
+
   const toggleInGroup = (id: string) => {
     const base = groupIds.size ? [...groupIds] : selection?.type === 'room' ? [selection.id] : []
     const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id]
@@ -658,7 +669,7 @@ export default function App() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'ifmapper-map.json'
+    a.download = `${fileBase(mapRef.current.title)}.json`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -682,11 +693,11 @@ export default function App() {
 
   const exportSvg = () => {
     try {
-      const svg = buildSvg(mapRef.current, { title: 'Walkthrough Map', overlay })
+      const svg = buildSvg(mapRef.current, { title: mapRef.current.title?.trim() || 'Walkthrough Map', overlay })
       const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
       const a = document.createElement('a')
       a.href = url
-      a.download = 'ifmapper-map.svg'
+      a.download = `${fileBase(mapRef.current.title)}.svg`
       a.click()
       URL.revokeObjectURL(url)
     } catch (err) {
@@ -1063,7 +1074,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="toolbar">
-        <span className="brand">IF Mapper</span>
+        <span className="brand">IF Atlas</span>
         <div className="menu-wrap">
           <button
             type="button"
@@ -1168,6 +1179,23 @@ export default function App() {
         onPointerDown={onCanvasPointerDown}
         onPointerMove={onCanvasPointerMove}
       >
+        <div className="map-title" onPointerDown={(e) => e.stopPropagation()}>
+          <input
+            type="text"
+            aria-label="Map title"
+            placeholder="Map title"
+            autoCapitalize="sentences"
+            value={map.title ?? ''}
+            onFocus={() => {
+              titleEdited.current = false
+            }}
+            onChange={(e) => onTitleChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+            }}
+          />
+        </div>
+
         <div
           className="world"
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}

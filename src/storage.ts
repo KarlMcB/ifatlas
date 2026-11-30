@@ -5,6 +5,18 @@ import type { Anchor, ArrowMode, Link, MapData, Room, Side } from './types.ts'
 const FILE_VERSION = 2
 const ARROWS: ArrowMode[] = ['none', 'to', 'from']
 
+/** A file name (without extension) made from the map title; safe on every platform. */
+export function fileBase(title: string | undefined): string {
+  const cleaned = Array.from(title ?? '', (ch) => (ch.charCodeAt(0) < 32 || '\\/:*?"<>|'.includes(ch) ? '-' : ch))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .slice(0, 80)
+    .trim()
+  return cleaned || 'ifmapper-map'
+}
+
 export function serializeMap(map: MapData): string {
   return JSON.stringify({ app: 'ifmapper', version: FILE_VERSION, ...map }, null, 2)
 }
@@ -31,7 +43,7 @@ export function parseMap(text: string): MapData {
     throw new Error('That file is not valid JSON.')
   }
   if (!isObj(raw) || !Array.isArray(raw.rooms) || !Array.isArray(raw.links)) {
-    throw new Error('That file is not an IF Mapper map.')
+    throw new Error('That file is not an IF Atlas map.')
   }
 
   const rooms: Room[] = []
@@ -76,5 +88,5 @@ export function parseMap(text: string): MapData {
       if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) regionColors[name] = color.toLowerCase()
     }
   }
-  return { rooms, links, regionColors }
+  return { rooms, links, regionColors, title: str(raw.title).trim() }
 }

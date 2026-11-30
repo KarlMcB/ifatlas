@@ -63,7 +63,7 @@ export default function RoomBox({
 }: Props) {
   return (
     <div
-      className={`room${selected ? ' selected' : ''}${room.danger ? ' has-danger' : ''}${dimmed ? ' dimmed' : ''}${matched ? ' matched' : ''}`}
+      className={`room${selected ? ' selected' : ''}${room.danger ? ' has-danger' : ''}${room.region ? ' has-region' : ''}${dimmed ? ' dimmed' : ''}${matched ? ' matched' : ''}`}
       style={{
         left: room.x,
         top: room.y,

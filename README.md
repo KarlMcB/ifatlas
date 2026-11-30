@@ -1,8 +1,8 @@
-# IF Mapper
+# IF Atlas
 
 An app for mapping areas and tracking objects while playing interactive fiction (text adventure) games.
 
-**Try it online:** https://karlmcb.github.io/ifmapper/
+**Try it online:** https://karlmcb.github.io/ifatlas/
 
 ## Features
 
@@ -15,6 +15,7 @@ An app for mapping areas and tracking objects while playing interactive fiction 
 - **Tidy** – snaps rooms to a grid and separates overlapping rooms
 - **Zoom and scroll** – an infinite canvas
 - **New map** – the New Map button clears the canvas; Undo brings the old map back
+- **Map title** – type it in the box at the top left of the map; it names the saved file and heads the SVG export
 - **Save / Load** – maps are stored as JSON files (one file per game); the current map is also autosaved in the browser
 - **Regions** – the colour legend in the lower left lists them; click one to rename it or change its colour (swatches or a colour wheel)
 - **Undo / redo**

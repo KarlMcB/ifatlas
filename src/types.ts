@@ -49,6 +49,8 @@ export interface Link {
 export interface MapData {
   rooms: Room[]
   links: Link[]
+  /** The map's title: shown on the SVG export and used as the file name when saving. */
+  title?: string
   /** Region name -> hex colour, for regions whose colour was chosen by hand. */
   regionColors?: Record<string, string>
 }
