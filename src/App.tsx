@@ -69,6 +69,18 @@ interface MenuSection {
   items: MenuItem[]
 }
 
+/** Compass-layout keys for the eight points around a room. */
+const COMPASS_KEYS: Record<string, Side> = {
+  q: 'nw',
+  w: 'n',
+  e: 'ne',
+  a: 'w',
+  d: 'e',
+  z: 'sw',
+  x: 's',
+  c: 'se',
+}
+
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+'
 
 type Selection = { type: 'room' | 'link'; id: string } | null
@@ -185,7 +197,7 @@ function statusText(
   editingExits = false,
 ): string {
   if (editingExits) {
-    return 'Click a point to mark it white (a line is still needed there) or clear it. Press P or click outside the box to finish.'
+    return 'Click a point, or press Q W E / A D / Z X C (nw n ne / w e / sw s se), to mark it white or clear it. Esc, Enter or a click outside finishes.'
   }
   if (mode === 'select' && groupSize >= 2) {
     return `${groupSize} rooms selected: drag to move together · click a legend region to assign it · arrows nudge · Shift+click toggles · Del · Esc`
@@ -201,7 +213,7 @@ function statusText(
       : 'Click a side or corner handle on the first room. Esc cancels.'
   }
   if (selection?.type === 'room') {
-    return 'Room: drag to move · D description · I items · U use here · Q puzzle · P direction points · W danger · S step · G region · E rename · Del delete'
+    return 'Room: drag to move · D description · I items · U use here · P puzzle · C compass points · W danger · S step · G region · E rename · Del delete'
   }
   if (selection?.type === 'link') {
     return 'Line: click it to toggle solid/dashed · A arrow · E label · Del delete'
@@ -220,7 +232,7 @@ export default function App() {
   const [autoRoom, setAutoRoom] = useState<AutoRoom | null>(null)
   const [grid, setGrid] = useState(loadGrid)
   const [menuOpen, setMenuOpen] = useState(false)
-  /** The room whose direction points are being edited (key P). */
+  /** The room whose compass points are being edited (key C). */
   const [dirRoom, setDirRoom] = useState<string | null>(null)
   /** Rooms picked together with Shift+click; they move as one block. */
   const [group, setGroup] = useState<string[]>([])
@@ -860,6 +872,24 @@ export default function App() {
       return
     }
 
+    // While compass points are being edited, the keys laid out like a compass toggle them:
+    //   Q W E  = nw n ne
+    //   A   D  = w     e
+    //   Z X C  = sw s se
+    if (dirRoom && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const side = COMPASS_KEYS[e.key.toLowerCase()]
+      if (side) {
+        e.preventDefault()
+        toggleExit(dirRoom, side)
+        return
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        setDirRoom(null)
+        return
+      }
+    }
+
     // Option+Command (or Alt+Ctrl) with Up/Down changes the grid size.
     if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault()
@@ -919,8 +949,8 @@ export default function App() {
         e.preventDefault() // keep the keypress out of the dialog's input
         if (selectedRoom) setDialog({ kind: 'items', id: selectedRoom.id })
         break
-      case 'p':
-      case 'P':
+      case 'c':
+      case 'C':
         e.preventDefault()
         if (dirRoom) setDirRoom(null)
         else if (selectedRoom) {
@@ -928,8 +958,8 @@ export default function App() {
           setPopupRoom(null)
         }
         break
-      case 'q':
-      case 'Q':
+      case 'p':
+      case 'P':
       case 'w':
       case 'W':
       case 'u':
@@ -940,8 +970,8 @@ export default function App() {
       case 'G': {
         if (!selectedRoom) break
         e.preventDefault() // keep the keypress out of the dialog's input
-        const kind = ({ q: 'puzzle', w: 'danger', u: 'uses', s: 'step', g: 'region' } as const)[
-          e.key.toLowerCase() as 'q' | 'w' | 'u' | 's' | 'g'
+        const kind = ({ p: 'puzzle', w: 'danger', u: 'uses', s: 'step', g: 'region' } as const)[
+          e.key.toLowerCase() as 'p' | 'w' | 'u' | 's' | 'g'
         ]
         setDialog({ kind, id: selectedRoom.id })
         break
@@ -1089,8 +1119,8 @@ export default function App() {
         { id: 'description', label: 'Description…', key: 'D', disabled: noRoom },
         { id: 'items', label: 'Items…', key: 'I', disabled: noRoom },
         { id: 'uses', label: 'Use here…', key: 'U', disabled: noRoom },
-        { id: 'puzzle', label: 'Puzzle…', key: 'Q', disabled: noRoom },
-        { id: 'directions', label: 'Direction points', key: 'P', disabled: noRoom },
+        { id: 'puzzle', label: 'Puzzle…', key: 'P', disabled: noRoom },
+        { id: 'directions', label: 'Compass points', key: 'C', disabled: noRoom },
         { id: 'danger', label: 'Danger…', key: 'W', disabled: noRoom },
         { id: 'step', label: 'Walkthrough step…', key: 'S', disabled: noRoom },
         { id: 'region', label: 'Region…', key: 'G', disabled: noRoom },
@@ -1420,7 +1450,7 @@ export default function App() {
               {popup.uses.length ? 'Edit use here' : 'Add use here'} <kbd>U</kbd>
             </button>
             <button type="button" onClick={() => setDialog({ kind: 'puzzle', id: popup.id })}>
-              {popup.puzzle ? 'Edit puzzle' : 'Add puzzle'} <kbd>Q</kbd>
+              {popup.puzzle ? 'Edit puzzle' : 'Add puzzle'} <kbd>P</kbd>
             </button>
             <button
               type="button"
@@ -1429,7 +1459,7 @@ export default function App() {
                 setPopupRoom(null)
               }}
             >
-              Direction points <kbd>P</kbd>
+              Compass points <kbd>C</kbd>
             </button>
             <button type="button" onClick={() => setDialog({ kind: 'danger', id: popup.id })}>
               {popup.danger ? 'Edit danger' : 'Add danger'} <kbd>W</kbd>

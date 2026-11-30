@@ -17,7 +17,7 @@ An app for mapping areas and tracking objects while playing interactive fiction 
 - **New map** – the New Map button clears the canvas; Undo brings the old map back
 - **Map title** – type it in the box at the top left of the map; it names the saved file and heads the SVG export
 - **Save / Load** – maps are stored as JSON files (one file per game); the current map is also autosaved in the browser
-- **Direction points** – flag exits that still need a line with white points on a room's edge; drawing a line to a flagged point switches it off
+- **Compass points** – flag exits that still need a line with white points on a room's edge; drawing a line to a flagged point switches it off
 - **Regions** – the colour legend in the lower left lists them; click one to rename it or change its colour (swatches or a colour wheel)
 - **Undo / redo**
 
@@ -33,8 +33,8 @@ Press **M** (or click Menu) to open a dropdown listing every command with its ke
 | L | Draw line (click a handle on each room) |
 | T | Tidy |
 | D / I | Description / items for the selected room |
-| Q | Puzzle for the selected room |
-| P | Direction points: show the room's 8 points, click one to mark it white (a line still needs adding there) or clear it. P again or a click outside the box hides the empty points; marked ones stay |
+| P | Puzzle for the selected room |
+| C | Compass points: show the room's 8 points, click one (or press Q W E / A D / Z X C for nw n ne / w e / sw s se) to mark it white (a line still needs adding there) or clear it. Esc, Enter or a click outside the box hides the empty points; marked ones stay |
 | E | Rename the selected room, or label the selected line |
 | A | Cycle the selected line's arrow: none → toward 2nd room → toward 1st room |
 | Delete | Delete the selected room or line |

@@ -16,7 +16,7 @@ interface Props {
   pending: Anchor | null
   /** Directions flagged as still needing a line. */
   exits: Side[]
-  /** The direction points of this room are being edited. */
+  /** The compass points of this room are being edited. */
   editingExits: boolean
   onExitToggle: (roomId: string, side: Side) => void
   onPointerDown: (e: PointerEvent, room: Room) => void
