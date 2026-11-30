@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import './App.css'
 import EditDialog from './components/EditDialog.tsx'
+import RoomEditor from './components/RoomEditor.tsx'
+import type { EditorField } from './components/RoomEditor.tsx'
 import RegionDialog from './components/RegionDialog.tsx'
 import RoomBox from './components/RoomBox.tsx'
 import {
@@ -37,6 +39,7 @@ type CommandId =
   | 'route'
   | 'fit'
   | 'resetZoom'
+  | 'fullInfo'
   | 'search'
   | 'description'
   | 'items'
@@ -54,6 +57,7 @@ type CommandId =
   | 'save'
   | 'load'
   | 'export'
+  | 'manual'
 
 interface MenuItem {
   id: CommandId
@@ -84,8 +88,13 @@ const COMPASS_KEYS: Record<string, Side> = {
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+'
 
 type Selection = { type: 'room' | 'link'; id: string } | null
-type RoomField = 'puzzle' | 'danger' | 'uses' | 'step' | 'region'
-type DialogState = { kind: 'name' | 'description' | 'items' | 'label' | 'auto' | 'regionName' | RoomField; id: string } | null
+type RoomField = 'step' | 'region'
+type DialogState = {
+  kind: 'name' | 'label' | 'auto' | 'regionName' | 'room' | RoomField
+  id: string
+  /** For the Edit room window: the field that gets the cursor. */
+  focus?: EditorField
+} | null
 
 /** A room typed or pasted in one go, waiting to be placed on the map. */
 interface AutoRoom {
@@ -109,34 +118,8 @@ interface FieldDialog {
   patch: (v: string) => Partial<Room>
 }
 
-/** The extra walkthrough fields, each edited through the same dialog. */
+/** Small single-value fields; the text fields live in the Edit room window. */
 const FIELD_DIALOGS: Record<RoomField, FieldDialog> = {
-  puzzle: {
-    title: 'Puzzle',
-    hint: 'What the puzzle is and how to solve it. Ctrl/Cmd+Enter saves.',
-    multiline: true,
-    initial: (r) => r.puzzle,
-    patch: (v) => ({ puzzle: v.trim() }),
-  },
-  danger: {
-    title: 'Danger',
-    hint: 'A warning: deaths, thieves, things to save before. Leave empty to clear.',
-    multiline: true,
-    initial: (r) => r.danger,
-    patch: (v) => ({ danger: v.trim() }),
-  },
-  uses: {
-    title: 'Use or drop here',
-    hint: 'Things you need to use, drop or give in this room. One per line.',
-    multiline: true,
-    initial: (r) => r.uses.join('\n'),
-    patch: (v) => ({
-      uses: v
-        .split('\n')
-        .map((x) => x.trim())
-        .filter(Boolean),
-    }),
-  },
   step: {
     title: 'Walkthrough step',
     hint: 'Order of first visit on the main route (1, 2, 3 …). Leave empty or 0 for none.',
@@ -156,6 +139,15 @@ const FIELD_DIALOGS: Record<RoomField, FieldDialog> = {
 const STORAGE_KEY = 'ifmapper:autosave'
 const REGION_KEY = 'ifmapper:last-region'
 const GRID_KEY = 'ifmapper:grid'
+const FULL_INFO_KEY = 'ifmapper:full-info'
+
+function loadFullInfo(): boolean {
+  try {
+    return localStorage.getItem(FULL_INFO_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 function loadGrid(): number {
   try {
@@ -218,7 +210,7 @@ function statusText(
   if (selection?.type === 'link') {
     return 'Line: click it to toggle solid/dashed · A arrow · E label · Del delete'
   }
-  return 'M menu · N new room · L draw line · T tidy · R route overlay · / search · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
+  return 'M menu · N new room · L draw line · T tidy · R route overlay · V full info · / search · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
 }
 
 export default function App() {
@@ -231,6 +223,8 @@ export default function App() {
   const [pending, setPending] = useState<Anchor | null>(null)
   const [autoRoom, setAutoRoom] = useState<AutoRoom | null>(null)
   const [grid, setGrid] = useState(loadGrid)
+  /** V: hovering a box lists all its items, use here, puzzle and danger entries in full. */
+  const [fullInfo, setFullInfo] = useState(loadFullInfo)
   const [menuOpen, setMenuOpen] = useState(false)
   /** The room whose compass points are being edited (key C). */
   const [dirRoom, setDirRoom] = useState<string | null>(null)
@@ -509,6 +503,16 @@ export default function App() {
       }),
     }))
 
+  const toggleFullInfo = () => {
+    const next = !fullInfo
+    setFullInfo(next)
+    try {
+      localStorage.setItem(FULL_INFO_KEY, next ? '1' : '0')
+    } catch {
+      // Remembering the mode is a convenience only.
+    }
+  }
+
   /** Puts every highlighted room into the given region. */
   const assignRegion = (name: string) => {
     change((m) => ({
@@ -674,6 +678,8 @@ export default function App() {
         return tidy()
       case 'route':
         return setOverlay((o) => !o)
+      case 'fullInfo':
+        return toggleFullInfo()
       case 'fit':
         return fit()
       case 'resetZoom':
@@ -685,6 +691,7 @@ export default function App() {
       case 'uses':
       case 'puzzle':
       case 'danger':
+        return roomId ? setDialog({ kind: 'room', id: roomId, focus: id }) : undefined
       case 'step':
       case 'region':
         return roomId ? setDialog({ kind: id, id: roomId }) : undefined
@@ -706,6 +713,8 @@ export default function App() {
         return fileRef.current?.click()
       case 'export':
         return exportSvg()
+      case 'manual':
+        return void window.open(`${import.meta.env.BASE_URL}manual.html`, '_blank', 'noopener')
     }
   }
 
@@ -942,12 +951,12 @@ export default function App() {
       case 'd':
       case 'D':
         e.preventDefault() // keep the keypress out of the dialog's input
-        if (selectedRoom) setDialog({ kind: 'description', id: selectedRoom.id })
+        if (selectedRoom) setDialog({ kind: 'room', id: selectedRoom.id, focus: 'description' })
         break
       case 'i':
       case 'I':
         e.preventDefault() // keep the keypress out of the dialog's input
-        if (selectedRoom) setDialog({ kind: 'items', id: selectedRoom.id })
+        if (selectedRoom) setDialog({ kind: 'room', id: selectedRoom.id, focus: 'items' })
         break
       case 'c':
       case 'C':
@@ -970,10 +979,13 @@ export default function App() {
       case 'G': {
         if (!selectedRoom) break
         e.preventDefault() // keep the keypress out of the dialog's input
-        const kind = ({ p: 'puzzle', w: 'danger', u: 'uses', s: 'step', g: 'region' } as const)[
-          e.key.toLowerCase() as 'p' | 'w' | 'u' | 's' | 'g'
-        ]
-        setDialog({ kind, id: selectedRoom.id })
+        const key = e.key.toLowerCase()
+        if (key === 's' || key === 'g') {
+          setDialog({ kind: key === 's' ? 'step' : 'region', id: selectedRoom.id })
+        } else {
+          const focus = ({ p: 'puzzle', w: 'danger', u: 'uses' } as const)[key as 'p' | 'w' | 'u']
+          setDialog({ kind: 'room', id: selectedRoom.id, focus })
+        }
         break
       }
       case '/':
@@ -984,6 +996,10 @@ export default function App() {
       case 'r':
       case 'R':
         setOverlay((o) => !o)
+        break
+      case 'v':
+      case 'V':
+        toggleFullInfo()
         break
       case 'a':
       case 'A':
@@ -1109,6 +1125,7 @@ export default function App() {
         { id: 'tidy', label: 'Tidy', key: 'T' },
         { id: 'route', label: 'Route overlay', key: 'R', active: overlay },
         { id: 'fit', label: 'Fit to window', key: 'F' },
+        { id: 'fullInfo', label: 'Full info on hover', key: 'V', active: fullInfo },
         { id: 'resetZoom', label: 'Reset zoom', key: '0' },
         { id: 'search', label: 'Search', key: '/' },
       ],
@@ -1143,6 +1160,10 @@ export default function App() {
         { id: 'load', label: 'Load…', key: `${MOD}O` },
         { id: 'export', label: 'Export SVG', disabled: map.rooms.length === 0 },
       ],
+    },
+    {
+      title: 'Help',
+      items: [{ id: 'manual', label: 'User manual' }],
     },
   ]
 
@@ -1245,7 +1266,7 @@ export default function App() {
 
       <div
         ref={canvasRef}
-        className={`canvas mode-${mode}${spaceHeld ? ' pan-ready' : ''}`}
+        className={`canvas mode-${mode}${spaceHeld ? ' pan-ready' : ''}${fullInfo ? ' full-info' : ''}`}
         style={{
           backgroundSize: `${gridSize}px ${gridSize}px`,
           // The dots sit in the middle of each background tile, so shift by half a tile to put them on the grid lines rooms snap to.
@@ -1373,6 +1394,7 @@ export default function App() {
               onPointerDown={onRoomPointerDown}
               onResizeStart={onResizeStart}
               onHandleClick={onHandleClick}
+              fullInfo={fullInfo}
             />
           ))}
         </div>
@@ -1440,16 +1462,16 @@ export default function App() {
             onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="popup-title">{popup.name}</div>
-            <button type="button" onClick={() => setDialog({ kind: 'description', id: popup.id })}>
+            <button type="button" onClick={() => setDialog({ kind: 'room', id: popup.id, focus: 'description' })}>
               {popup.description ? 'Edit description' : 'Add description'} <kbd>D</kbd>
             </button>
-            <button type="button" onClick={() => setDialog({ kind: 'items', id: popup.id })}>
+            <button type="button" onClick={() => setDialog({ kind: 'room', id: popup.id, focus: 'items' })}>
               {popup.items.length ? 'Edit items' : 'Add items'} <kbd>I</kbd>
             </button>
-            <button type="button" onClick={() => setDialog({ kind: 'uses', id: popup.id })}>
+            <button type="button" onClick={() => setDialog({ kind: 'room', id: popup.id, focus: 'uses' })}>
               {popup.uses.length ? 'Edit use here' : 'Add use here'} <kbd>U</kbd>
             </button>
-            <button type="button" onClick={() => setDialog({ kind: 'puzzle', id: popup.id })}>
+            <button type="button" onClick={() => setDialog({ kind: 'room', id: popup.id, focus: 'puzzle' })}>
               {popup.puzzle ? 'Edit puzzle' : 'Add puzzle'} <kbd>P</kbd>
             </button>
             <button
@@ -1461,7 +1483,7 @@ export default function App() {
             >
               Compass points <kbd>C</kbd>
             </button>
-            <button type="button" onClick={() => setDialog({ kind: 'danger', id: popup.id })}>
+            <button type="button" onClick={() => setDialog({ kind: 'room', id: popup.id, focus: 'danger' })}>
               {popup.danger ? 'Edit danger' : 'Add danger'} <kbd>W</kbd>
             </button>
             <button type="button" onClick={() => setDialog({ kind: 'step', id: popup.id })}>
@@ -1549,38 +1571,22 @@ export default function App() {
           }}
         />
       )}
-      {dialog && dialogRoom && dialog.kind === 'description' && (
-        <EditDialog
-          title={`Description – ${dialogRoom.name}`}
-          hint="Shown when you hover the description icon. Ctrl/Cmd+Enter saves."
-          multiline
-          initial={dialogRoom.description}
-          onCancel={() => setDialog(null)}
-          onSave={(v) => {
-            change((m) => ({
-              ...m,
-              rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, description: v.trim() } : r)),
-            }))
-            setDialog(null)
-            setPopupRoom(null)
+      {dialog && dialogRoom && dialog.kind === 'room' && (
+        <RoomEditor
+          roomName={dialogRoom.name}
+          initial={{
+            description: dialogRoom.description,
+            items: dialogRoom.items,
+            uses: dialogRoom.uses,
+            danger: dialogRoom.danger,
+            puzzle: dialogRoom.puzzle,
           }}
-        />
-      )}
-      {dialog && dialogRoom && dialog.kind === 'items' && (
-        <EditDialog
-          title={`Items – ${dialogRoom.name}`}
-          hint="One item per line. Ctrl/Cmd+Enter saves."
-          multiline
-          initial={dialogRoom.items.join('\n')}
+          focus={dialog.focus ?? 'description'}
           onCancel={() => setDialog(null)}
-          onSave={(v) => {
-            const items = v
-              .split('\n')
-              .map((s) => s.trim())
-              .filter(Boolean)
+          onSave={(text) => {
             change((m) => ({
               ...m,
-              rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, items } : r)),
+              rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, ...text } : r)),
             }))
             setDialog(null)
             setPopupRoom(null)

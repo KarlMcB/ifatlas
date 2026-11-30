@@ -1,0 +1,233 @@
+{
+  "app": "ifmapper",
+  "version": 2,
+  "rooms": [
+    {
+      "id": "garden",
+      "name": "Front Garden",
+      "x": 0,
+      "y": 0,
+      "w": 160,
+      "h": 100,
+      "description": "A tangled front garden. A rusty key glints in the flower bed. A narrow path leads south to an old well.",
+      "items": [
+        "Rusty key"
+      ],
+      "uses": [],
+      "step": 1,
+      "region": "Outdoors",
+      "puzzle": "",
+      "danger": "",
+      "exits": []
+    },
+    {
+      "id": "hall",
+      "name": "Cottage Hall",
+      "x": 240,
+      "y": 0,
+      "w": 160,
+      "h": 100,
+      "description": "A dusty hall with a steep staircase and a trapdoor in the floor.",
+      "items": [],
+      "uses": [],
+      "step": 2,
+      "region": "Cottage",
+      "puzzle": "",
+      "danger": "",
+      "exits": []
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "x": 480,
+      "y": 0,
+      "w": 160,
+      "h": 100,
+      "description": "A cramped kitchen. A brass lantern hangs by the stove. The stove is still hot.",
+      "items": [
+        "Brass lantern"
+      ],
+      "uses": [],
+      "step": 0,
+      "region": "Cottage",
+      "puzzle": "",
+      "danger": "Hot stove: do not linger",
+      "exits": [
+        "e"
+      ]
+    },
+    {
+      "id": "attic",
+      "name": "Attic",
+      "x": 240,
+      "y": -180,
+      "w": 160,
+      "h": 100,
+      "description": "A low attic full of trunks. A faded rug covers the floor.",
+      "items": [],
+      "uses": [],
+      "step": 0,
+      "region": "Cottage",
+      "puzzle": "Move the rug to find the hatch",
+      "danger": "",
+      "exits": []
+    },
+    {
+      "id": "cellar",
+      "name": "Cellar",
+      "x": 240,
+      "y": 180,
+      "w": 160,
+      "h": 100,
+      "description": "You are in a damp cellar. An old map is pinned to the wall. Beware the troll! Use the rusty key to open the iron door.",
+      "items": [
+        "Old map"
+      ],
+      "uses": [
+        "Iron door"
+      ],
+      "step": 3,
+      "region": "Underground",
+      "puzzle": "Use the rusty key to open the iron door",
+      "danger": "Beware the troll",
+      "exits": []
+    },
+    {
+      "id": "tunnel",
+      "name": "Tunnel",
+      "x": 480,
+      "y": 180,
+      "w": 160,
+      "h": 100,
+      "description": "A low stone tunnel that slopes downward into the dark.",
+      "items": [],
+      "uses": [],
+      "step": 4,
+      "region": "Underground",
+      "puzzle": "",
+      "danger": "",
+      "exits": [
+        "e",
+        "s"
+      ]
+    },
+    {
+      "id": "well",
+      "name": "Old Well",
+      "x": 0,
+      "y": 180,
+      "w": 160,
+      "h": 100,
+      "description": "A crumbling stone well. A rope ladder disappears into the dark.",
+      "items": [],
+      "uses": [],
+      "step": 0,
+      "region": "Outdoors",
+      "puzzle": "",
+      "danger": "",
+      "exits": []
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "roomId": "garden",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "hall",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E/W"
+    },
+    {
+      "id": "l2",
+      "from": {
+        "roomId": "hall",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "kitchen",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E/W"
+    },
+    {
+      "id": "l3",
+      "from": {
+        "roomId": "hall",
+        "side": "n"
+      },
+      "to": {
+        "roomId": "attic",
+        "side": "s"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "Up/Down"
+    },
+    {
+      "id": "l4",
+      "from": {
+        "roomId": "hall",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "cellar",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "to",
+      "label": "S/N"
+    },
+    {
+      "id": "l5",
+      "from": {
+        "roomId": "cellar",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "tunnel",
+        "side": "w"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "E/W"
+    },
+    {
+      "id": "l6",
+      "from": {
+        "roomId": "garden",
+        "side": "s"
+      },
+      "to": {
+        "roomId": "well",
+        "side": "n"
+      },
+      "dashed": false,
+      "arrow": "none",
+      "label": "S/N"
+    },
+    {
+      "id": "l7",
+      "from": {
+        "roomId": "well",
+        "side": "e"
+      },
+      "to": {
+        "roomId": "cellar",
+        "side": "w"
+      },
+      "dashed": true,
+      "arrow": "none",
+      "label": "In/Out"
+    }
+  ],
+  "regionColors": {},
+  "title": "Sample Adventure"
+}

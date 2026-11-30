@@ -4,10 +4,13 @@ An app for mapping areas and tracking objects while playing interactive fiction 
 
 **Try it online:** https://karlmcb.github.io/ifatlas/
 
+**User manual:** https://karlmcb.github.io/ifatlas/manual.html (also in the app: Menu → User manual). The sample map used in the manual is `public/manual/sample-adventure.json`.
+
 ## Features
 
 - **Rooms** – place named boxes on the map; drag to move, drag the corner to resize, delete them
-- **Descriptions and items** – click a room to open a popup for adding either; hover the room's icons to read them
+- **Edit room window** – click a room, then pick any of its text fields (or press D, I, U, P, W). One window shows the description beside Items, Danger, Use here and Puzzle, with one entry per line; hover the room's icons to read them
+  - highlight words in the description and press Option/Alt + I, D, U or P (or use the buttons under it) to copy them into Items, Danger, Use here or Puzzle; they are tidied, never duplicated, and shaded in the description
 - **Lines** – connect any side or corner of one room to any side or corner of another
   - several lines can share a side and fan out
   - a new line is labelled from the two box points it joins (east of one room to west of the next is "E/W"); press E to rename it, or pick Up/Down or In/Out there to relabel it and make it dashed
@@ -28,12 +31,13 @@ Press **M** (or click Menu) to open a dropdown listing every command with its ke
 | Key | Action |
 |---|---|
 | M | Open / close the menu |
+| V | Full info on hover: hovering a box shows all its items, use here, puzzle and danger entries written out beside their icons (toggle; off = hover each icon) |
 | N | New room (then click an empty spot) |
 | A | Auto room: type or paste text (first line = name, the rest = description), then click an empty spot. With a line selected, A cycles its arrow instead |
 | L | Draw line (click a handle on each room) |
 | T | Tidy |
-| D / I | Description / items for the selected room |
-| P | Puzzle for the selected room |
+| D / I / U / P / W | Edit room window, with the cursor in Description / Items / Use here / Puzzle / Danger |
+| Option/Alt + I / D / U / P | In the Edit room window: copy the highlighted description text to Items / Danger / Use here / Puzzle |
 | C | Compass points: show the room's 8 points, click one (or press Q W E / A D / Z X C for nw n ne / w e / sw s se) to mark it white (a line still needs adding there) or clear it. Esc, Enter or a click outside the box hides the empty points; marked ones stay |
 | E | Rename the selected room, or label the selected line |
 | A | Cycle the selected line's arrow: none → toward 2nd room → toward 1st room |

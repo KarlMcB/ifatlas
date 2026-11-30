@@ -22,6 +22,8 @@ interface Props {
   onPointerDown: (e: PointerEvent, room: Room) => void
   onResizeStart: (e: PointerEvent, room: Room) => void
   onHandleClick: (roomId: string, side: Side) => void
+  /** Hovering the box shows everything written out, instead of one icon at a time. */
+  fullInfo: boolean
 }
 
 function DescriptionIcon() {
@@ -68,7 +70,15 @@ export default function RoomBox({
   onPointerDown,
   onResizeStart,
   onHandleClick,
+  fullInfo,
 }: Props) {
+  const fullSections = [
+    { key: 'items', label: 'Items', cls: '', icon: <ItemsIcon />, lines: room.items },
+    { key: 'uses', label: 'Use or drop here', cls: 'uses-icon', icon: <b>→</b>, lines: room.uses },
+    { key: 'puzzle', label: 'Puzzle', cls: 'puzzle-icon', icon: <b>?</b>, lines: room.puzzle ? room.puzzle.split('\n') : [] },
+    { key: 'danger', label: 'Danger', cls: 'danger-icon', icon: <b>⚠</b>, lines: room.danger ? room.danger.split('\n') : [] },
+  ].filter((s) => s.lines.length > 0)
+
   return (
     <div
       className={`room${selected ? ' selected' : ''}${room.danger ? ' has-danger' : ''}${room.region ? ' has-region' : ''}${dimmed ? ' dimmed' : ''}${matched ? ' matched' : ''}`}
@@ -92,8 +102,11 @@ export default function RoomBox({
             <b aria-label="Danger">⚠</b>
             <span className="tip">
               <strong>Danger</strong>
-              {'\n'}
-              {room.danger}
+              <ul>
+                {room.danger.split('\n').map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
             </span>
           </span>
         )}
@@ -102,8 +115,11 @@ export default function RoomBox({
             <b aria-label="Puzzle">?</b>
             <span className="tip">
               <strong>Puzzle</strong>
-              {'\n'}
-              {room.puzzle}
+              <ul>
+                {room.puzzle.split('\n').map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
             </span>
           </span>
         )}
@@ -140,6 +156,23 @@ export default function RoomBox({
           </span>
         )}
       </div>
+      {fullInfo && !editingExits && fullSections.length > 0 && (
+        <div className="full-tip">
+          {fullSections.map((sec) => (
+            <div className="full-row" key={sec.key}>
+              <span className={`icon ${sec.cls}`}>{sec.icon}</span>
+              <div>
+                <strong>{sec.label}</strong>
+                <ul>
+                  {sec.lines.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {!editingExits && exits.map((side) => <span key={side} className={`exit-dot h-${side}`} />)}
       {editingExits &&
         SIDES.map((side) => (

@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>IF Atlas – User Manual</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --text: #1d2330;
+        --muted: #5d6677;
+        --border: #d6dae2;
+        --accent: #3b6fe0;
+        --code-bg: #eef1f6;
+        --note-bg: #eef4ff;
+        --note-border: #b9cdf7;
+        --warn-bg: #fff6e6;
+        --warn-border: #f0cf94;
+        color-scheme: light dark;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14171d;
+          --panel: #1e232c;
+          --text: #e6e9ef;
+          --muted: #a0a9ba;
+          --border: #353c49;
+          --accent: #7ba0f5;
+          --code-bg: #2a3040;
+          --note-bg: #1c2840;
+          --note-border: #34508a;
+          --warn-bg: #3a2f1a;
+          --warn-border: #7a6030;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 16px;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+
+      a {
+        color: var(--accent);
+      }
+
+      header.top {
+        padding: 28px 20px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+      }
+
+      header.top .inner,
+      .layout {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+
+      header.top h1 {
+        margin: 0 0 4px;
+        font-size: 2rem;
+        line-height: 1.2;
+      }
+
+      header.top p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .open-app {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 36px;
+        padding: 24px 20px 60px;
+      }
+
+      nav.toc {
+        position: sticky;
+        top: 16px;
+        align-self: start;
+        max-height: calc(100vh - 32px);
+        overflow-y: auto;
+        font-size: 0.92rem;
+      }
+
+      nav.toc h2 {
+        margin: 0 0 8px;
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      nav.toc ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      nav.toc a {
+        display: block;
+        padding: 3px 0;
+        text-decoration: none;
+      }
+
+      nav.toc a:hover {
+        text-decoration: underline;
+      }
+
+      main {
+        min-width: 0;
+      }
+
+      section {
+        margin-bottom: 44px;
+      }
+
+      h2 {
+        margin: 0 0 12px;
+        padding-top: 4px;
+        font-size: 1.5rem;
+        line-height: 1.25;
+      }
+
+      h3 {
+        margin: 24px 0 6px;
+        font-size: 1.1rem;
+      }
+
+      p,
+      ul,
+      ol {
+        margin: 0 0 12px;
+      }
+
+      li {
+        margin-bottom: 4px;
+      }
+
+      kbd {
+        display: inline-block;
+        min-width: 1.5em;
+        padding: 0 6px;
+        border: 1px solid var(--border);
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        background: var(--code-bg);
+        font: 0.85em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      figure {
+        margin: 16px 0 20px;
+      }
+
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 4px 16px rgba(20, 30, 50, 0.1);
+      }
+
+      figcaption {
+        margin-top: 6px;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+
+      .note,
+      .warn {
+        margin: 14px 0;
+        padding: 10px 14px;
+        border: 1px solid var(--note-border);
+        border-radius: 8px;
+        background: var(--note-bg);
+      }
+
+      .warn {
+        border-color: var(--warn-border);
+        background: var(--warn-bg);
+      }
+
+      .note p:last-child,
+      .warn p:last-child {
+        margin-bottom: 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 16px;
+        font-size: 0.95rem;
+      }
+
+      th,
+      td {
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        font-size: 0.78rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      td:first-child {
+        white-space: nowrap;
+      }
+
+      .compass {
+        display: inline-grid;
+        grid-template-columns: repeat(3, 3.4em);
+        gap: 4px;
+        margin: 4px 0 12px;
+        text-align: center;
+      }
+
+      .compass span {
+        padding: 4px 0;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--panel);
+        font-size: 0.85rem;
+        line-height: 1.3;
+      }
+
+      .compass span small {
+        display: block;
+        color: var(--muted);
+      }
+
+      .compass .blank {
+        border: 0;
+        background: none;
+      }
+
+      footer {
+        padding: 24px 20px 40px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        text-align: center;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          display: block;
+        }
+
+        nav.toc {
+          position: static;
+          max-height: none;
+          margin-bottom: 24px;
+          padding: 12px 14px;
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          background: var(--panel);
+        }
+      }
+
+      @media print {
+        nav.toc,
+        .open-app {
+          display: none;
+        }
+
+        .layout {
+          display: block;
+        }
+
+        body {
+          background: #fff;
+          color: #000;
+        }
+
+        section {
+          break-inside: avoid-page;
+        }
+
+        figure img {
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="inner">
+        <h1>IF Atlas – User Manual</h1>
+        <p>Map the rooms, exits, objects and puzzles of an interactive fiction game while you play it.</p>
+        <a class="open-app" href="./">Open IF Atlas</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="Contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#start">1. Quick start</a></li>
+          <li><a href="#screen">2. The screen</a></li>
+          <li><a href="#rooms">3. Rooms</a></li>
+          <li><a href="#edit-room">4. The Edit room window</a></li>
+          <li><a href="#lines">5. Lines between rooms</a></li>
+          <li><a href="#compass">6. Compass points</a></li>
+          <li><a href="#regions">7. Regions and colours</a></li>
+          <li><a href="#reading">8. Reading your map</a></li>
+          <li><a href="#files">9. Saving and sharing</a></li>
+          <li><a href="#view">10. Zoom, scroll and grid</a></li>
+          <li><a href="#keys">11. Keyboard reference</a></li>
+          <li><a href="#help">12. Tips and troubleshooting</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <p>
+          On a Mac, <kbd>⌘</kbd> is the Command key and <kbd>⌥</kbd> is Option. On Windows or Linux use <kbd>Ctrl</kbd> and
+          <kbd>Alt</kbd> instead. Shortcut keys work whenever you are not typing in a text box, and every command is also
+          in the <strong>Menu</strong> (press <kbd>M</kbd>), so you never have to memorise them.
+        </p>
+
+        <section id="start">
+          <h2>1. Quick start</h2>
+          <figure>
+            <img src="manual/overview.jpg" width="800" height="600" alt="IF Atlas showing a small sample map of seven rooms joined by lines" />
+            <figcaption>A small map with regions (coloured bars), labelled lines and a legend. Try it yourself with the
+              <a href="manual/sample-adventure.json" download>sample adventure file</a>: choose Menu → Load.</figcaption>
+          </figure>
+          <ol>
+            <li>Type a name for your map in the box at the top left, for example <em>Zork I</em>. It becomes the file name when you save.</li>
+            <li>Press <kbd>N</kbd>, then click an empty spot on the map. Type the room's name and press <kbd>Enter</kbd>.</li>
+            <li>Add more rooms the same way. Pressing <kbd>A</kbd> instead lets you paste a room's name and description in one go.</li>
+            <li>Press <kbd>L</kbd>, click a point on one room, then a point on another. A line appears, labelled with the directions, such as <em>E/W</em>.</li>
+            <li>Click a room, then press <kbd>D</kbd> to write its description, items, dangers and puzzles.</li>
+            <li>Your map saves itself in this browser as you work. To keep a copy as a file, press <kbd>⌘/Ctrl</kbd> + <kbd>S</kbd>.</li>
+          </ol>
+        </section>
+
+        <section id="screen">
+          <h2>2. The screen</h2>
+          <ul>
+            <li><strong>Toolbar</strong> (top): the <em>Menu</em> button, Undo and Redo, a search box, the grid size, and the zoom controls.</li>
+            <li><strong>Map title box</strong> (top left of the map): the name of your map.</li>
+            <li><strong>The map</strong> (middle): an endless canvas with a dotted grid. Rooms are boxes; lines join them.</li>
+            <li><strong>Region legend</strong> (bottom left): the colours of your regions. Click an entry to rename or recolour it.</li>
+            <li><strong>Status bar</strong> (bottom): tells you what the current mode expects and which keys work right now.</li>
+          </ul>
+
+          <h3>The Menu</h3>
+          <p>Press <kbd>M</kbd> or click <strong>Menu</strong>. Every command is here with its key beside it. Commands that need a room or line selected are greyed out until you select one. Press <kbd>Esc</kbd> or click elsewhere to close it.</p>
+          <figure>
+            <img src="manual/menu.jpg" width="800" height="600" alt="The Menu open, listing Add, Map, Selected room, Selected line, File and Help commands" />
+            <figcaption>The Menu groups commands as Add, Map, Selected room, Selected line, File and Help.</figcaption>
+          </figure>
+        </section>
+
+        <section id="rooms">
+          <h2>3. Rooms</h2>
+
+          <h3>Adding rooms</h3>
+          <ul>
+            <li><kbd>N</kbd> — <strong>New room.</strong> Click an empty spot, then type the name. Every word of a room name gets a capital letter automatically.</li>
+            <li><kbd>A</kbd> — <strong>Auto room.</strong> A box opens for you to type or paste text. The <em>first line</em> becomes the room name and all the lines after it become the description. Press <kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd>, then click an empty spot to place it. (If a line is selected, <kbd>A</kbd> changes its arrow instead. See <a href="#lines">Lines</a>.)</li>
+          </ul>
+          <p>New rooms start in the same region as the last one you set, which saves time when mapping one area at a time.</p>
+
+          <h3>Moving, resizing and deleting</h3>
+          <ul>
+            <li><strong>Select</strong> a room by clicking it. A small menu appears beside it with everything you can do to that room.</li>
+            <li><strong>Move</strong> it by dragging. <strong>Resize</strong> it by dragging the grey corner at its bottom right. Both snap to the grid.</li>
+            <li><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> nudge the selected room one grid step.</li>
+            <li><kbd>Del</kbd> deletes the selected room <em>and the lines attached to it</em>. <kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd> brings it back.</li>
+            <li>Long room names wrap onto extra lines. If the box is too short to show them all, drag its corner to make it taller.</li>
+          </ul>
+
+          <h3>Moving several rooms together</h3>
+          <figure>
+            <img src="manual/multi-select.jpg" width="800" height="600" alt="Two rooms highlighted with a blue outline, and a hint in the legend about assigning a region" />
+            <figcaption>Two rooms picked with Shift+click. The legend now offers to give them a region.</figcaption>
+          </figure>
+          <ul>
+            <li><strong>Shift+click</strong> any number of rooms. They are highlighted. Shift+click a highlighted room again to remove it.</li>
+            <li><strong>Drag</strong> one of them and all of them move together, keeping the same spacing between them. The arrow keys nudge the whole group too.</li>
+            <li><strong>Click a region</strong> in the legend to put all the highlighted rooms into that region.</li>
+            <li><kbd>Del</kbd> deletes the whole group. <kbd>Esc</kbd> or a click on empty map clears the highlight.</li>
+          </ul>
+
+          <h3>Tidying up</h3>
+          <p>Press <kbd>T</kbd> (<strong>Tidy</strong>). Every room snaps to the nearest grid point, room sizes are rounded to the grid, and rooms that overlap are pushed apart, leaving a gap of two grid cells. Press <kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd> if you don't like the result.</p>
+
+          <h3>Other room settings</h3>
+          <ul>
+            <li><kbd>E</kbd> — rename the room.</li>
+            <li><kbd>S</kbd> — set its <strong>walkthrough step</strong>, the order you first visit it (see <a href="#reading">Route overlay</a>). Leave it empty for rooms that aren't on the main route.</li>
+            <li><kbd>G</kbd> — set its <strong>region</strong> (see <a href="#regions">Regions</a>).</li>
+          </ul>
+        </section>
+
+        <section id="edit-room">
+          <h2>4. The Edit room window</h2>
+          <p>Select a room and press <kbd>D</kbd> to open one window for everything written about the room. The description is on the left. On the right are four lists, with <strong>one entry per line</strong>:</p>
+          <table>
+            <thead>
+              <tr><th>Field</th><th>What it holds</th><th>Key</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Description</td><td>What the game says about the room.</td><td><kbd>D</kbd></td></tr>
+              <tr><td>Items</td><td>Things you find or pick up here.</td><td><kbd>I</kbd></td></tr>
+              <tr><td>Use here</td><td>Things you must use, drop or give in this room.</td><td><kbd>U</kbd></td></tr>
+              <tr><td>Puzzle</td><td>The puzzle, and how to solve it.</td><td><kbd>P</kbd></td></tr>
+              <tr><td>Danger</td><td>Deaths, thieves, things to save before.</td><td><kbd>W</kbd></td></tr>
+            </tbody>
+          </table>
+          <p>The key you press decides which field gets the cursor when the window opens.</p>
+          <figure>
+            <img src="manual/edit-room.jpg" width="800" height="600" alt="The Edit room window with a description on the left, shaded phrases, and Items, Danger, Use here and Puzzle fields on the right" />
+            <figcaption>The Edit room window. Phrases already copied into a field are shaded in the description in that field's colour.</figcaption>
+          </figure>
+
+          <h3>Copying phrases from the description</h3>
+          <p>If you paste a long description from the game, you don't have to retype the useful parts:</p>
+          <ol>
+            <li>Highlight a word or phrase in the description.</li>
+            <li>Press <kbd>⌥/Alt</kbd> + <kbd>I</kbd> for <strong>Items</strong>, <kbd>⌥/Alt</kbd> + <kbd>D</kbd> for <strong>Danger</strong>, <kbd>⌥/Alt</kbd> + <kbd>U</kbd> for <strong>Use here</strong>, or <kbd>⌥/Alt</kbd> + <kbd>P</kbd> for <strong>Puzzle</strong>. Or click the matching button under the description, which also shows what you've highlighted.</li>
+          </ol>
+          <ul>
+            <li>The text is <strong>copied</strong>, not moved. The description stays as it was.</li>
+            <li>The phrase is <strong>tidied</strong> first: it becomes a single line, quote marks and end punctuation are removed, and the first letter is capitalised. A phrase already in the list isn't added twice.</li>
+            <li>Copied phrases are <strong>shaded</strong> in the description: blue for Items, red for Danger, green for Use here, purple for Puzzle. The shading follows what is in the lists, so it is still there next time you open the room, and it disappears if you delete the line.</li>
+          </ul>
+          <p>Save with the <strong>Save</strong> button or <kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd>. <kbd>Esc</kbd> or <strong>Cancel</strong> throws away everything you changed in the window.</p>
+        </section>
+
+        <section id="lines">
+          <h2>5. Lines between rooms</h2>
+          <h3>Drawing a line</h3>
+          <ol>
+            <li>Press <kbd>L</kbd>. Every room shows small circles on its four sides and four corners.</li>
+            <li>Click a circle on the <strong>first</strong> room.</li>
+            <li>Click a circle on the <strong>second</strong> room.</li>
+          </ol>
+          <p>The line is labelled with the two points it joins. A line from the south side of one room to the west side of another reads <em>S/W</em>, and east to west reads <em>E/W</em>. After one line you are back in normal mode, so press <kbd>L</kbd> again for the next. <kbd>Esc</kbd> cancels.</p>
+          <p>Several lines can end on the same side of a room. They fan out along that side so they never sit on top of each other.</p>
+
+          <h3>Changing a line</h3>
+          <p>Click a line to select it. The status bar lists what you can do:</p>
+          <table>
+            <thead>
+              <tr><th>Action</th><th>How</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Solid ⇄ dashed</td><td>Click the line. Each click switches it. Lines start solid.</td></tr>
+              <tr><td>One-way arrow</td><td>Press <kbd>A</kbd>. It cycles: no arrow → arrow at the second room you clicked → arrow at the first → no arrow.</td></tr>
+              <tr><td>Rename</td><td>Press <kbd>E</kbd>, type a new label, press <kbd>Enter</kbd>. Clear the box to remove the label.</td></tr>
+              <tr><td>Delete</td><td>Press <kbd>Del</kbd>.</td></tr>
+            </tbody>
+          </table>
+          <figure>
+            <img src="manual/line-label.jpg" width="800" height="600" alt="The Line label dialog with a text box and Up/Down and In/Out buttons" />
+            <figcaption>Press E on a line. Choosing <strong>Up/Down</strong> or <strong>In/Out</strong> sets that label and makes the line dashed.</figcaption>
+          </figure>
+          <p>For stairs, ladders and doors that aren't compass directions, press <kbd>E</kbd> and click <strong>Up/Down</strong> or <strong>In/Out</strong>. The label is set and the line becomes dashed in one click, which makes these special exits stand out on the map.</p>
+        </section>
+
+        <section id="compass">
+          <h2>6. Compass points</h2>
+          <p>Sometimes you spot an exit before you've visited the room beyond it. <strong>Compass points</strong> let you flag that exit, so you remember to come back and draw the line.</p>
+          <ol>
+            <li>Select a room and press <kbd>C</kbd>. Eight dashed points appear around it.</li>
+            <li>Click a point to <strong>fill it white</strong>. Click it again to clear it. Or use the keys, laid out like a compass:</li>
+          </ol>
+          <div class="compass" aria-label="Compass key layout">
+            <span><kbd>Q</kbd><small>nw</small></span><span><kbd>W</kbd><small>n</small></span><span><kbd>E</kbd><small>ne</small></span>
+            <span><kbd>A</kbd><small>w</small></span><span class="blank"></span><span><kbd>D</kbd><small>e</small></span>
+            <span><kbd>Z</kbd><small>sw</small></span><span><kbd>X</kbd><small>s</small></span><span><kbd>C</kbd><small>se</small></span>
+          </div>
+          <ol start="3">
+            <li>Press <kbd>Esc</kbd> or <kbd>Enter</kbd>, or click outside the room, to finish. The empty points disappear, but the <strong>white ones stay</strong> as a reminder that a line is still needed there.</li>
+          </ol>
+          <figure>
+            <img src="manual/compass.jpg" width="800" height="600" alt="A room showing eight dashed compass points, with the status bar explaining the keys" />
+            <figcaption>Editing a room's compass points. The status bar lists the keys.</figcaption>
+          </figure>
+          <p>When you later draw a line to a white point, that point switches itself off, because the exit is now on the map. Compass points are saved with the map and included in the SVG export.</p>
+        </section>
+
+        <section id="regions">
+          <h2>7. Regions and colours</h2>
+          <p>A region is a named area, such as <em>Cellar and Maze</em> or <em>Temple Area</em>. Rooms in the same region share a colour, shown as a bar along the top of the room and listed in the legend at the bottom left.</p>
+          <ul>
+            <li><strong>Give a room a region:</strong> select it, press <kbd>G</kbd> and type the name.</li>
+            <li><strong>Give many rooms a region at once:</strong> Shift+click the rooms, then click a region in the legend.</li>
+            <li><strong>Rename or recolour a region:</strong> click it in the legend (with no rooms highlighted).</li>
+          </ul>
+          <figure>
+            <img src="manual/region.jpg" width="800" height="600" alt="The Edit region dialog with a name box, a palette of colour swatches and a custom colour picker" />
+            <figcaption>Click a region in the legend to rename it or choose its colour.</figcaption>
+          </figure>
+          <p>In the region window, change the <strong>Name</strong> to rename it on every room that uses it. Typing the name of another region merges the two. Pick a colour from the <strong>swatches</strong>, or click <strong>Custom colour…</strong> for your browser's colour picker. <strong>Automatic</strong> goes back to the colour IF Atlas chose.</p>
+        </section>
+
+        <section id="reading">
+          <h2>8. Reading your map</h2>
+          <h3>Icons on a room</h3>
+          <table>
+            <thead>
+              <tr><th>Icon</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Page</td><td>The room has a description.</td></tr>
+              <tr><td>Box</td><td>The room has items.</td></tr>
+              <tr><td>→ (green arrow)</td><td>Things to use or drop here.</td></tr>
+              <tr><td>? (purple)</td><td>There is a puzzle here.</td></tr>
+              <tr><td>⚠ (red)</td><td>There is a danger here. The room also gets a red outline.</td></tr>
+              <tr><td>White dot on an edge</td><td>An exit that still needs a line (see <a href="#compass">Compass points</a>).</td></tr>
+            </tbody>
+          </table>
+          <p>Hover an icon to read what it holds.</p>
+
+          <h3>Full info on hover — <kbd>V</kbd></h3>
+          <p>Press <kbd>V</kbd> to switch to full info. Now hovering anywhere over a room opens one popup that lists all its <strong>items, use-here entries, puzzle and dangers</strong>, written out in full beside their icons. A room with none of those shows no popup. Press <kbd>V</kbd> again to go back to hovering icon by icon. IF Atlas remembers your choice.</p>
+          <figure>
+            <img src="manual/full-info.jpg" width="800" height="600" alt="Hovering a room shows a popup listing its items, use here, puzzle and danger entries" />
+            <figcaption>With full info on, one hover shows everything about the room. (The description is not included.)</figcaption>
+          </figure>
+
+          <h3>Route overlay — <kbd>R</kbd></h3>
+          <p>If you give rooms a walkthrough <strong>step</strong> (<kbd>S</kbd>), pressing <kbd>R</kbd> numbers them in a blue circle, highlights the lines between rooms that follow each other on the route, and fades the rooms that aren't on the route. It is a quick way to see the path a walkthrough takes.</p>
+          <figure>
+            <img src="manual/route.jpg" width="800" height="600" alt="Rooms numbered 1 to 4 with the route highlighted in blue and other rooms faded" />
+            <figcaption>The route overlay: steps 1 to 4, with side rooms faded.</figcaption>
+          </figure>
+
+          <h3>Search — <kbd>/</kbd></h3>
+          <p>Press <kbd>/</kbd> and type in the search box. A room matches if <em>every word</em> you typed appears somewhere in its name, region, description, items, use-here, puzzle or danger text, so <em>lamp cellar</em> finds a cellar that mentions a lamp. Matching rooms are highlighted. Press <kbd>Enter</kbd> or <kbd>↓</kbd> to jump to the next match and <kbd>Shift</kbd> + <kbd>Enter</kbd> or <kbd>↑</kbd> for the previous one. <kbd>Esc</kbd> clears the search.</p>
+        </section>
+
+        <section id="files">
+          <h2>9. Saving and sharing</h2>
+          <h3>Automatic saving</h3>
+          <p>Your map is saved in your browser every time you change it, so you can close the tab and come back to it. This copy lives only in <em>this browser on this computer</em>, so also save a file now and then.</p>
+
+          <h3>Saving a file and loading it again</h3>
+          <ul>
+            <li><strong>Save</strong> (<kbd>⌘/Ctrl</kbd> + <kbd>S</kbd>, or Menu → Save) downloads your map as a <code>.json</code> file. The file is named after your <strong>map title</strong>. With no title it is called <code>ifmapper-map.json</code>.</li>
+            <li><strong>Load</strong> (<kbd>⌘/Ctrl</kbd> + <kbd>O</kbd>, or Menu → Load) opens a saved file. It replaces the map on the screen; <kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd> brings your previous map back until you reload the page.</li>
+            <li>One file is one game. Keep a file per game, and send the file to anyone who wants your map.</li>
+          </ul>
+
+          <h3>New map</h3>
+          <p>Menu → <strong>New map</strong> clears the screen and the map title so you can start a new game. You are asked to confirm, and Undo restores the old map until you reload.</p>
+
+          <h3>Exporting a picture</h3>
+          <p>Menu → <strong>Export SVG</strong> downloads a printable picture of the whole map: the map title as a heading, the region legend, the rooms (with their items) and lines, and a key under the map with each room's description, danger, puzzle and use-here notes. The file is named after your map title. Turn the route overlay on first (<kbd>R</kbd>) if you want the step numbers in the picture; the key then lists the rooms on the route in step order as a walkthrough. SVG files open in any web browser and can be printed or placed in documents.</p>
+
+          <h3>Undo and redo</h3>
+          <p><kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd> undoes the last change, and <kbd>⌘/Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> (or <kbd>Ctrl</kbd> + <kbd>Y</kbd>) redoes it. The <strong>Undo</strong> and <strong>Redo</strong> buttons in the toolbar do the same. Moving several rooms, tidying and editing in the Edit room window each count as a single step.</p>
+        </section>
+
+        <section id="view">
+          <h2>10. Zoom, scroll and grid</h2>
+          <table>
+            <thead>
+              <tr><th>To…</th><th>Do this</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Scroll the map</td><td>Mouse wheel or two-finger swipe. With nothing selected, the arrow keys scroll it too.</td></tr>
+              <tr><td>Drag the map</td><td>Drag empty background, hold <kbd>Space</kbd> and drag, or drag with the middle mouse button.</td></tr>
+              <tr><td>Zoom in or out</td><td><kbd>⌘/Ctrl</kbd> + mouse wheel, pinch on a trackpad, <kbd>+</kbd> and <kbd>−</kbd>, or the toolbar buttons.</td></tr>
+              <tr><td>Reset zoom to 100%</td><td><kbd>0</kbd></td></tr>
+              <tr><td>See everything</td><td><kbd>F</kbd> (fit all rooms in the window)</td></tr>
+              <tr><td>Change the grid size</td><td><kbd>⌥/Alt</kbd> + <kbd>⌘/Ctrl</kbd> + <kbd>↑</kbd> or <kbd>↓</kbd>, or the Grid − and + buttons.</td></tr>
+            </tbody>
+          </table>
+          <p>The <strong>grid</strong> is the spacing of the dots. Rooms snap to it when you place, move or resize them, and when you Tidy. It goes from 10 to 100 in steps of 10 and starts at 20. A larger grid gives neater, more widely spaced maps. Changing the grid doesn't move your rooms; press <kbd>T</kbd> afterwards to snap them to the new grid. IF Atlas remembers your grid size.</p>
+        </section>
+
+        <section id="keys">
+          <h2>11. Keyboard reference</h2>
+          <p>Press <kbd>M</kbd> at any time to see this list in the app.</p>
+
+          <h3>Anywhere</h3>
+          <table>
+            <tbody>
+              <tr><td><kbd>M</kbd></td><td>Open or close the Menu</td></tr>
+              <tr><td><kbd>N</kbd></td><td>New room</td></tr>
+              <tr><td><kbd>A</kbd></td><td>Auto room (or cycle the arrow if a line is selected)</td></tr>
+              <tr><td><kbd>L</kbd></td><td>Draw a line</td></tr>
+              <tr><td><kbd>T</kbd></td><td>Tidy</td></tr>
+              <tr><td><kbd>R</kbd></td><td>Route overlay on or off</td></tr>
+              <tr><td><kbd>V</kbd></td><td>Full info on hover, on or off</td></tr>
+              <tr><td><kbd>/</kbd></td><td>Search</td></tr>
+              <tr><td><kbd>F</kbd></td><td>Fit all rooms in the window</td></tr>
+              <tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>Zoom in, zoom out, reset to 100%</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td>Cancel the current mode, close a window, clear the selection</td></tr>
+              <tr><td><kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr>
+              <tr><td><kbd>⌘/Ctrl</kbd> + <kbd>S</kbd> / <kbd>O</kbd></td><td>Save / Load</td></tr>
+              <tr><td><kbd>⌥/Alt</kbd> + <kbd>⌘/Ctrl</kbd> + <kbd>↑</kbd> <kbd>↓</kbd></td><td>Larger / smaller grid</td></tr>
+            </tbody>
+          </table>
+
+          <h3>With a room selected</h3>
+          <table>
+            <tbody>
+              <tr><td><kbd>D</kbd> <kbd>I</kbd> <kbd>U</kbd> <kbd>P</kbd> <kbd>W</kbd></td><td>Open the Edit room window at Description, Items, Use here, Puzzle or Danger</td></tr>
+              <tr><td><kbd>C</kbd></td><td>Compass points (then <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> / <kbd>A</kbd> <kbd>D</kbd> / <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> toggle the eight points)</td></tr>
+              <tr><td><kbd>E</kbd></td><td>Rename</td></tr>
+              <tr><td><kbd>S</kbd></td><td>Walkthrough step</td></tr>
+              <tr><td><kbd>G</kbd></td><td>Region</td></tr>
+              <tr><td><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></td><td>Nudge one grid step</td></tr>
+              <tr><td><kbd>Del</kbd></td><td>Delete the room and its lines</td></tr>
+              <tr><td><kbd>Shift</kbd> + click</td><td>Add or remove a room from a group</td></tr>
+            </tbody>
+          </table>
+
+          <h3>With a line selected</h3>
+          <table>
+            <tbody>
+              <tr><td>Click</td><td>Switch solid / dashed</td></tr>
+              <tr><td><kbd>A</kbd></td><td>Cycle the arrow</td></tr>
+              <tr><td><kbd>E</kbd></td><td>Edit the label (with Up/Down and In/Out options)</td></tr>
+              <tr><td><kbd>Del</kbd></td><td>Delete the line</td></tr>
+            </tbody>
+          </table>
+
+          <h3>In the Edit room window</h3>
+          <table>
+            <tbody>
+              <tr><td><kbd>⌥/Alt</kbd> + <kbd>I</kbd> <kbd>D</kbd> <kbd>U</kbd> <kbd>P</kbd></td><td>Copy the highlighted text to Items, Danger, Use here or Puzzle</td></tr>
+              <tr><td><kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd></td><td>Save</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td>Cancel</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="help">
+          <h2>12. Tips and troubleshooting</h2>
+          <h3>Tips</h3>
+          <ul>
+            <li>Work one region at a time. Set the region on your first room and every new room joins it.</li>
+            <li>Paste the game's text into <strong>Auto room</strong> (<kbd>A</kbd>), then open the room with <kbd>D</kbd> and highlight the objects and warnings to sort them into their lists.</li>
+            <li>Not sure where an exit goes? Flag it with <kbd>C</kbd> and come back later.</li>
+            <li>Lay rooms out roughly, press <kbd>T</kbd> to snap them to the grid, and use a larger grid for a tidier look.</li>
+            <li>Press <kbd>V</kbd> and hover a room before you walk into it, to see everything you noted about it.</li>
+          </ul>
+
+          <h3>Troubleshooting</h3>
+          <p><strong>My map has disappeared.</strong></p>
+          <div class="warn">
+            <p>The automatic copy lives in your browser. It is lost if you clear the site's browsing data, switch to a different browser or computer, or use a private window. <strong>Save a file regularly</strong> (<kbd>⌘/Ctrl</kbd> + <kbd>S</kbd>) and use Load to bring it back.</p>
+          </div>
+          <p><strong>“That file is not an IF Atlas map.”</strong> The file you chose isn't a map saved by IF Atlas (or it has been edited by hand and broken). Pick the <code>.json</code> file you saved from the app.</p>
+          <p><strong>An <kbd>⌥/Alt</kbd> + letter shortcut in the Edit room window does nothing.</strong> It needs some text highlighted in the description first. Highlight a word or phrase, then press the keys. The buttons under the description do the same job if the keys don't suit your keyboard.</p>
+          <p><strong>A shortcut key isn't doing anything.</strong> Shortcut keys are ignored while you are typing in a box. Click the empty map first, or press <kbd>Esc</kbd>.</p>
+          <p><strong>I can't see all of my map.</strong> Press <kbd>F</kbd> to fit everything in the window.</p>
+          <p><strong>Where do I find a command I've forgotten?</strong> Press <kbd>M</kbd>. Every command and its key is in the Menu.</p>
+
+          <div class="note">
+            <p>IF Atlas runs entirely in your browser. Your maps are never sent anywhere unless you send a saved file yourself.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      <a href="./">Open IF Atlas</a> · IF Atlas User Manual
+    </footer>
+  </body>
+</html>
