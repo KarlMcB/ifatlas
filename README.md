@@ -2,6 +2,8 @@
 
 An app for mapping areas and tracking objects while playing interactive fiction (text adventure) games.
 
+**Try it online:** https://karlmcb.github.io/ifmapper/
+
 ## Features
 
 - **Rooms** – place named boxes on the map; drag to move, drag the corner to resize, delete them
