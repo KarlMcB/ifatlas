@@ -31,6 +31,13 @@
   margin-left: auto;
 }
 
+.grid-level {
+  min-width: 5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
 .zoom-level {
   min-width: 3.5em;
   text-align: center;
@@ -454,13 +461,22 @@ kbd {
   background: var(--panel);
   box-shadow: var(--shadow);
   font-size: 13px;
-  pointer-events: none;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.legend-item:hover {
+  background: var(--bg);
 }
 
 .legend-swatch {

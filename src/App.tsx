@@ -7,7 +7,10 @@ import {
   DEFAULT_H,
   DEFAULT_W,
   GRID,
+  GRID_STEP,
+  MAX_GRID,
   MAX_ZOOM,
+  MIN_GRID,
   MIN_H,
   MIN_W,
   MIN_ZOOM,
@@ -27,7 +30,21 @@ import type { Anchor, ArrowMode, MapData, Mode, Point, Room, Side, View } from '
 
 type Selection = { type: 'room' | 'link'; id: string } | null
 type RoomField = 'puzzle' | 'danger' | 'uses' | 'step' | 'region'
-type DialogState = { kind: 'name' | 'description' | 'items' | 'label' | RoomField; id: string } | null
+type DialogState = { kind: 'name' | 'description' | 'items' | 'label' | 'auto' | 'regionName' | RoomField; id: string } | null
+
+/** A room typed or pasted in one go, waiting to be placed on the map. */
+interface AutoRoom {
+  name: string
+  description: string
+}
+
+/** The first non-blank line is the name; everything after it is the description. */
+function parseAutoRoom(text: string): AutoRoom | null {
+  const lines = text.replace(/\r/g, '').split('\n')
+  const first = lines.findIndex((l) => l.trim() !== '')
+  if (first < 0) return null
+  return { name: lines[first].trim(), description: lines.slice(first + 1).join('\n').trim() }
+}
 
 interface FieldDialog {
   title: string
@@ -83,6 +100,17 @@ const FIELD_DIALOGS: Record<RoomField, FieldDialog> = {
 
 const STORAGE_KEY = 'ifmapper:autosave'
 const REGION_KEY = 'ifmapper:last-region'
+const GRID_KEY = 'ifmapper:grid'
+
+function loadGrid(): number {
+  try {
+    const n = Number(localStorage.getItem(GRID_KEY))
+    if (Number.isFinite(n) && n >= MIN_GRID && n <= MAX_GRID) return Math.round(n)
+  } catch {
+    // Fall back to the default grid.
+  }
+  return GRID
+}
 
 function loadLastRegion(): string {
   try {
@@ -105,8 +133,12 @@ function loadInitial(): MapData {
   return { rooms: [], links: [] }
 }
 
-function statusText(mode: Mode, pending: Anchor | null, selection: Selection): string {
-  if (mode === 'place') return 'Click an empty spot on the map to place the room. Esc cancels.'
+function statusText(mode: Mode, pending: Anchor | null, selection: Selection, autoName?: string): string {
+  if (mode === 'place') {
+    return autoName
+      ? `Click an empty spot on the map to place "${autoName}". Esc cancels.`
+      : 'Click an empty spot on the map to place the room. Esc cancels.'
+  }
   if (mode === 'line') {
     return pending
       ? 'Now click a side or corner handle on the second room. Esc cancels.'
@@ -129,6 +161,8 @@ export default function App() {
   const [popupRoom, setPopupRoom] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [pending, setPending] = useState<Anchor | null>(null)
+  const [autoRoom, setAutoRoom] = useState<AutoRoom | null>(null)
+  const [grid, setGrid] = useState(loadGrid)
   const [mouse, setMouse] = useState<Point | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [spaceHeld, setSpaceHeld] = useState(false)
@@ -305,14 +339,15 @@ export default function App() {
 
   const placeRoom = (p: Point) => {
     const id = uid()
+    const auto = mode === 'place' ? autoRoom : null
     const room: Room = {
       id,
-      name: `Room ${mapRef.current.rooms.length + 1}`,
-      x: snap(p.x - DEFAULT_W / 2),
-      y: snap(p.y - DEFAULT_H / 2),
-      w: DEFAULT_W,
-      h: DEFAULT_H,
-      description: '',
+      name: auto?.name ?? `Room ${mapRef.current.rooms.length + 1}`,
+      x: snap(p.x - DEFAULT_W / 2, grid),
+      y: snap(p.y - DEFAULT_H / 2, grid),
+      w: Math.max(MIN_W, snap(DEFAULT_W, grid)),
+      h: Math.max(MIN_H, snap(DEFAULT_H, grid)),
+      description: auto?.description ?? '',
       items: [],
       uses: [],
       step: 0,
@@ -323,7 +358,9 @@ export default function App() {
     change((m) => ({ ...m, rooms: [...m.rooms, room] }))
     setMode('select')
     setSelection({ type: 'room', id })
-    setDialog({ kind: 'name', id })
+    setAutoRoom(null)
+    // A room typed in advance already has its name, so only plain rooms ask for one.
+    if (!auto) setDialog({ kind: 'name', id })
   }
 
   const onRoomPointerDown = (e: ReactPointerEvent, room: Room) => {
@@ -342,7 +379,7 @@ export default function App() {
           pushHistory()
           recorded = true
         }
-        patchRoom(room.id, { x: snap(ox + dx / zoom), y: snap(oy + dy / zoom) })
+        patchRoom(room.id, { x: snap(ox + dx / zoom, grid), y: snap(oy + dy / zoom, grid) })
       },
       (moved) => {
         if (!moved) setPopupRoom(room.id)
@@ -366,8 +403,8 @@ export default function App() {
           recorded = true
         }
         patchRoom(room.id, {
-          w: Math.max(MIN_W, snap(ow + dx / zoom)),
-          h: Math.max(MIN_H, snap(oh + dy / zoom)),
+          w: Math.max(MIN_W, snap(ow + dx / zoom, grid)),
+          h: Math.max(MIN_H, snap(oh + dy / zoom, grid)),
         })
       },
       () => {},
@@ -415,10 +452,22 @@ export default function App() {
   const toggleMode = (next: Mode) => {
     setMode((m) => (m === next ? 'select' : next))
     setPending(null)
+    setAutoRoom(null)
     setPopupRoom(null)
   }
 
-  const tidy = () => change((m) => ({ ...m, rooms: tidyRooms(m.rooms) }))
+  const tidy = () => change((m) => ({ ...m, rooms: tidyRooms(m.rooms, grid) }))
+
+  const changeGrid = (delta: number) => {
+    const next = Math.min(MAX_GRID, Math.max(MIN_GRID, grid + delta))
+    if (next === grid) return
+    setGrid(next)
+    try {
+      localStorage.setItem(GRID_KEY, String(next))
+    } catch {
+      // Remembering the grid size is a convenience only.
+    }
+  }
 
   const deleteSelection = () => {
     if (!selection) return
@@ -586,6 +635,13 @@ export default function App() {
       return
     }
 
+    // Option+Command (or Alt+Ctrl) with Up/Down changes the grid size.
+    if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault()
+      changeGrid(e.key === 'ArrowUp' ? GRID_STEP : -GRID_STEP)
+      return
+    }
+
     if (e.metaKey || e.ctrlKey) {
       const k = e.key.toLowerCase()
       if (k === 's') {
@@ -662,7 +718,9 @@ export default function App() {
         break
       case 'a':
       case 'A':
+        e.preventDefault() // keep the keypress out of the dialog's textarea
         if (selectedLink) cycleArrow(selectedLink.id)
+        else setDialog({ kind: 'auto', id: '' })
         break
       case 'e':
       case 'E':
@@ -707,7 +765,7 @@ export default function App() {
           change((m) => ({
             ...m,
             rooms: m.rooms.map((r) =>
-              r.id === selectedRoom.id ? { ...r, x: r.x + dx * GRID, y: r.y + dy * GRID } : r,
+              r.id === selectedRoom.id ? { ...r, x: r.x + dx * grid, y: r.y + dy * grid } : r,
             ),
           }))
         } else {
@@ -748,7 +806,7 @@ export default function App() {
   const hasRoute = map.rooms.some((r) => r.step > 0)
   const roomsById = useMemo(() => new Map(map.rooms.map((r) => [r.id, r])), [map.rooms])
 
-  const gridSize = GRID * view.zoom * (GRID * view.zoom < 8 ? 5 : 1)
+  const gridSize = grid * view.zoom * (grid * view.zoom < 8 ? 5 : 1)
   const dialogRoom = dialog && dialog.kind !== 'label' ? roomsById.get(dialog.id) : undefined
   const fieldDialog = dialog && dialog.kind in FIELD_DIALOGS ? FIELD_DIALOGS[dialog.kind as RoomField] : undefined
   const dialogLink = dialog?.kind === 'label' ? map.links.find((l) => l.id === dialog.id) : undefined
@@ -764,6 +822,9 @@ export default function App() {
         <div className="group">
           <button type="button" className={mode === 'place' ? 'active' : ''} onClick={() => toggleMode('place')}>
             New Room <kbd>N</kbd>
+          </button>
+          <button type="button" onClick={() => setDialog({ kind: 'auto', id: '' })}>
+            Auto Room <kbd>A</kbd>
           </button>
           <button type="button" className={mode === 'line' ? 'active' : ''} onClick={() => toggleMode('line')}>
             Draw Line <kbd>L</kbd>
@@ -822,6 +883,15 @@ export default function App() {
               {hits.length === 0 ? 'No matches' : `${cursor >= 0 ? cursor + 1 : '–'} / ${hits.length}`}
             </span>
           )}
+        </div>
+        <div className="group" title="Grid size for placing, resizing and tidying rooms (Option+Command+Up/Down)">
+          <button type="button" aria-label="Smaller grid" onClick={() => changeGrid(-GRID_STEP)}>
+            −
+          </button>
+          <span className="grid-level">Grid {grid}</span>
+          <button type="button" aria-label="Larger grid" onClick={() => changeGrid(GRID_STEP)}>
+            +
+          </button>
         </div>
         <div className="group zoom">
           <button type="button" aria-label="Zoom out" onClick={() => zoomCenter(1 / 1.2)}>
@@ -984,10 +1054,18 @@ export default function App() {
         {colors.size > 0 && (
           <div className="legend" aria-label="Regions">
             {[...colors].map(([name, color]) => (
-              <div key={name} className="legend-item" style={{ ['--region' as string]: color }}>
+              <button
+                key={name}
+                type="button"
+                className="legend-item"
+                title="Click to rename this region"
+                style={{ ['--region' as string]: color }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => setDialog({ kind: 'regionName', id: name })}
+              >
                 <span className="legend-swatch" />
                 {name}
-              </div>
+              </button>
             ))}
           </div>
         )}
@@ -1037,7 +1115,7 @@ export default function App() {
       </div>
 
       <footer className="status">
-        <span>{statusText(mode, pending, selection)}</span>
+        <span>{statusText(mode, pending, selection, autoRoom?.name)}</span>
         {notice && <span className="notice">{notice}</span>}
       </footer>
 
@@ -1053,6 +1131,44 @@ export default function App() {
               rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, name: v.trim() || r.name } : r)),
             }))
             setDialog(null)
+            setPopupRoom(null)
+          }}
+        />
+      )}
+      {dialog?.kind === 'regionName' && (
+        <EditDialog
+          title="Rename region"
+          hint="Renames the region on every room in it. Using the name of another region merges the two."
+          initial={dialog.id}
+          onCancel={() => setDialog(null)}
+          onSave={(v) => {
+            const oldName = dialog.id
+            const newName = v.trim()
+            setDialog(null)
+            if (!newName || newName === oldName) return
+            change((m) => ({
+              ...m,
+              rooms: m.rooms.map((r) => (r.region === oldName ? { ...r, region: newName } : r)),
+            }))
+            if (lastRegion.current === oldName) rememberRegion(newName)
+          }}
+        />
+      )}
+      {dialog?.kind === 'auto' && (
+        <EditDialog
+          title="Auto room"
+          hint="First line is the room name; the lines after it become the description. Paste or type, then Ctrl/Cmd+Enter."
+          multiline
+          firstLineWords
+          initial=""
+          onCancel={() => setDialog(null)}
+          onSave={(v) => {
+            const parsed = parseAutoRoom(v)
+            setDialog(null)
+            if (!parsed) return
+            setAutoRoom(parsed)
+            setMode('place')
+            setPending(null)
             setPopupRoom(null)
           }}
         />

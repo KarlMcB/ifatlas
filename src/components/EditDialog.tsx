@@ -7,6 +7,8 @@ interface Props {
   multiline?: boolean
   /** Capitalize every word instead of just the first letter of each line. */
   eachWord?: boolean
+  /** Capitalize every word of the first line (a name) and the start of later lines. */
+  firstLineWords?: boolean
   onSave: (value: string) => void
   onCancel: () => void
 }
@@ -17,7 +19,12 @@ const capitalize = (s: string) => s.replace(/(^|\n)(\p{Ll})/gu, (_, start: strin
 /** Capitalizes the first letter of every word. */
 const capitalizeWords = (s: string) => s.replace(/(^|\s)(\p{Ll})/gu, (_, start: string, c: string) => start + c.toUpperCase())
 
-export default function EditDialog({ title, hint, initial, multiline, eachWord, onSave, onCancel }: Props) {
+const capitalizeFirstLineWords = (s: string) => {
+  const nl = s.indexOf('\n')
+  return nl < 0 ? capitalizeWords(s) : capitalizeWords(s.slice(0, nl)) + capitalize(s.slice(nl))
+}
+
+export default function EditDialog({ title, hint, initial, multiline, eachWord, firstLineWords, onSave, onCancel }: Props) {
   const [value, setValue] = useState(initial)
   const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
 
@@ -35,7 +42,11 @@ export default function EditDialog({ title, hint, initial, multiline, eachWord, 
 
   const onChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const el = e.target
-    const next = eachWord ? capitalizeWords(el.value) : capitalize(el.value)
+    const next = firstLineWords
+      ? capitalizeFirstLineWords(el.value)
+      : eachWord
+        ? capitalizeWords(el.value)
+        : capitalize(el.value)
     if (next !== el.value) {
       // Same length, so the caret stays where it was.
       const pos = el.selectionStart

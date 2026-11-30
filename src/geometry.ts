@@ -1,7 +1,9 @@
 import type { MapData, Point, Room, Side, View } from './types.ts'
 
 export const GRID = 20
-export const TIDY_GAP = GRID * 2
+export const MIN_GRID = 10
+export const MAX_GRID = 100
+export const GRID_STEP = 10
 export const MIN_W = 100
 export const MIN_H = 60
 export const DEFAULT_W = 160
@@ -9,7 +11,7 @@ export const DEFAULT_H = 100
 export const MIN_ZOOM = 0.2
 export const MAX_ZOOM = 3
 
-export const snap = (v: number) => Math.round(v / GRID) * GRID
+export const snap = (v: number, grid = GRID) => Math.round(v / grid) * grid
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 export const isCorner = (side: Side) => side.length === 2
 
@@ -87,14 +89,15 @@ export function computeLinkPoints(map: MapData): Map<string, Point> {
   return out
 }
 
-/** Snaps rooms to the grid and pushes overlapping rooms apart, leaving a gap between them. */
-export function tidyRooms(rooms: Room[]): Room[] {
+/** Snaps rooms to the grid and pushes overlapping rooms apart, leaving a gap of two grid cells. */
+export function tidyRooms(rooms: Room[], grid = GRID): Room[] {
+  const gap = grid * 2
   const out = rooms.map((r) => ({
     ...r,
-    x: snap(r.x),
-    y: snap(r.y),
-    w: Math.max(MIN_W, snap(r.w)),
-    h: Math.max(MIN_H, snap(r.h)),
+    x: snap(r.x, grid),
+    y: snap(r.y, grid),
+    w: Math.max(MIN_W, snap(r.w, grid)),
+    h: Math.max(MIN_H, snap(r.h, grid)),
   }))
   const order = out.map((_, i) => i).sort((a, b) => out[a].y - out[b].y || out[a].x - out[b].x)
 
@@ -104,15 +107,15 @@ export function tidyRooms(rooms: Room[]): Room[] {
       for (let j = i + 1; j < order.length; j++) {
         const a = out[order[i]]
         const b = out[order[j]]
-        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + TIDY_GAP
-        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + TIDY_GAP
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + gap
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + gap
         if (ox <= 0 || oy <= 0) continue
         if (ox <= oy) {
           const dir = b.x + b.w / 2 >= a.x + a.w / 2 ? 1 : -1
-          b.x += dir * Math.ceil(ox / GRID) * GRID
+          b.x += dir * Math.ceil(ox / grid) * grid
         } else {
           const dir = b.y + b.h / 2 >= a.y + a.h / 2 ? 1 : -1
-          b.y += dir * Math.ceil(oy / GRID) * GRID
+          b.y += dir * Math.ceil(oy / grid) * grid
         }
         changed = true
       }

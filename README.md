@@ -13,6 +13,7 @@ An app for mapping areas and tracking objects while playing interactive fiction 
 - **Zoom and scroll** – an infinite canvas
 - **New map** – the New Map button clears the canvas; Undo brings the old map back
 - **Save / Load** – maps are stored as JSON files (one file per game); the current map is also autosaved in the browser
+- **Regions** – the colour legend in the lower left lists them; click one to rename it on every room
 - **Undo / redo**
 
 ## Shortcuts
@@ -20,6 +21,7 @@ An app for mapping areas and tracking objects while playing interactive fiction 
 | Key | Action |
 |---|---|
 | N | New room (then click an empty spot) |
+| A | Auto room: type or paste text (first line = name, the rest = description), then click an empty spot. With a line selected, A cycles its arrow instead |
 | L | Draw line (click a handle on each room) |
 | T | Tidy |
 | D / I | Description / items for the selected room |
@@ -32,6 +34,7 @@ An app for mapping areas and tracking objects while playing interactive fiction 
 | Ctrl/Cmd + wheel, pinch, + / − | Zoom |
 | 0 / F | Reset zoom / fit all rooms |
 | Space + drag, middle-drag | Pan |
+| Option+Command + Up / Down | Increase / decrease the grid size (rooms snap to it when placed, moved, resized or tidied) |
 | Ctrl/Cmd + S / O | Save / Load |
 | Ctrl/Cmd + Z, Shift+Z | Undo / redo |
 
