@@ -175,7 +175,16 @@ function loadInitial(): MapData {
   return { rooms: [], links: [] }
 }
 
-function statusText(mode: Mode, pending: Anchor | null, selection: Selection, autoName?: string): string {
+function statusText(
+  mode: Mode,
+  pending: Anchor | null,
+  selection: Selection,
+  autoName?: string,
+  groupSize = 0,
+): string {
+  if (mode === 'select' && groupSize >= 2) {
+    return `${groupSize} rooms selected: drag any of them to move them together · arrow keys nudge · Shift+click adds or removes · Del deletes · Esc clears`
+  }
   if (mode === 'place') {
     return autoName
       ? `Click an empty spot on the map to place "${autoName}". Esc cancels.`
@@ -199,13 +208,20 @@ export default function App() {
   const [map, setMap] = useState<MapData>(loadInitial)
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 })
   const [mode, setMode] = useState<Mode>('select')
-  const [selection, setSelection] = useState<Selection>(null)
+  const [selection, setSelectionRaw] = useState<Selection>(null)
   const [popupRoom, setPopupRoom] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [pending, setPending] = useState<Anchor | null>(null)
   const [autoRoom, setAutoRoom] = useState<AutoRoom | null>(null)
   const [grid, setGrid] = useState(loadGrid)
   const [menuOpen, setMenuOpen] = useState(false)
+  /** Rooms picked together with Shift+click; they move as one block. */
+  const [group, setGroup] = useState<string[]>([])
+  /** Picking a single thing (including from search results) ends a multi-selection. */
+  const setSelection = (next: Selection) => {
+    setSelectionRaw(next)
+    if (next) setGroup([])
+  }
   const [mouse, setMouse] = useState<Point | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [spaceHeld, setSpaceHeld] = useState(false)
@@ -226,6 +242,10 @@ export default function App() {
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {})
   /** The region most recently set on a room; new rooms start in it. */
   const lastRegion = useRef(loadLastRegion())
+
+  // Only rooms that still exist count, and one room on its own is a plain selection.
+  const liveGroup = group.filter((id) => map.rooms.some((r) => r.id === id))
+  const groupIds = new Set(liveGroup.length >= 2 ? liveGroup : [])
 
   useEffect(() => {
     mapRef.current = map
@@ -272,6 +292,7 @@ export default function App() {
     future.current.push(mapRef.current)
     setMap(prev)
     setSelection(null)
+    setGroup([])
     setPopupRoom(null)
     syncHistory()
   }
@@ -282,6 +303,7 @@ export default function App() {
     past.current.push(mapRef.current)
     setMap(next)
     setSelection(null)
+    setGroup([])
     setPopupRoom(null)
     syncHistory()
   }
@@ -410,10 +432,21 @@ export default function App() {
     if (e.button === 1 || spaceRef.current) return // let the canvas pan
     e.stopPropagation()
     if (e.button !== 0 || mode !== 'select') return
-    setSelection({ type: 'room', id: room.id })
     setPopupRoom(null)
+    if (e.shiftKey) {
+      toggleInGroup(room.id)
+      return
+    }
+    // Dragging one highlighted room drags them all; anything else is a single room.
+    const inGroup = groupIds.has(room.id)
+    if (!inGroup) {
+      setGroup([])
+      setSelection({ type: 'room', id: room.id })
+    }
     const zoom = viewRef.current.zoom
-    const { x: ox, y: oy } = room
+    const origins = new Map(
+      mapRef.current.rooms.filter((r) => (inGroup ? groupIds.has(r.id) : r.id === room.id)).map((r) => [r.id, r]),
+    )
     let recorded = false
     startDrag(
       e,
@@ -422,12 +455,37 @@ export default function App() {
           pushHistory()
           recorded = true
         }
-        patchRoom(room.id, { x: snap(ox + dx / zoom, grid), y: snap(oy + dy / zoom, grid) })
+        // One grid-snapped shift, applied to every moved room, keeps their spacing intact.
+        const sx = snap(room.x + dx / zoom, grid) - room.x
+        const sy = snap(room.y + dy / zoom, grid) - room.y
+        setMap((m) => ({
+          ...m,
+          rooms: m.rooms.map((r) => {
+            const o = origins.get(r.id)
+            return o ? { ...r, x: o.x + sx, y: o.y + sy } : r
+          }),
+        }))
       },
       (moved) => {
-        if (!moved) setPopupRoom(room.id)
+        if (moved) return
+        // A plain click on a highlighted room narrows the selection to just that room.
+        setGroup([])
+        setSelection({ type: 'room', id: room.id })
+        setPopupRoom(room.id)
       },
     )
+  }
+
+  const toggleInGroup = (id: string) => {
+    const base = groupIds.size ? [...groupIds] : selection?.type === 'room' ? [selection.id] : []
+    const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id]
+    if (next.length >= 2) {
+      setGroup(next)
+      setSelection(null)
+    } else {
+      setGroup([])
+      setSelection(next.length === 1 ? { type: 'room', id: next[0] } : null)
+    }
   }
 
   const onResizeStart = (e: ReactPointerEvent, room: Room) => {
@@ -514,6 +572,16 @@ export default function App() {
   }
 
   const deleteSelection = () => {
+    if (groupIds.size >= 2) {
+      change((m) => ({
+        ...m,
+        rooms: m.rooms.filter((r) => !groupIds.has(r.id)),
+        links: m.links.filter((l) => !groupIds.has(l.from.roomId) && !groupIds.has(l.to.roomId)),
+      }))
+      setGroup([])
+      setPopupRoom(null)
+      return
+    }
     if (!selection) return
     const { id } = selection
     if (selection.type === 'room') {
@@ -593,6 +661,7 @@ export default function App() {
     change(() => ({ rooms: [], links: [] }))
     rememberRegion('') // a new map starts without a carried-over region
     setSelection(null)
+    setGroup([])
     setPopupRoom(null)
     setMode('select')
     setPending(null)
@@ -681,6 +750,7 @@ export default function App() {
       const loaded = parseMap(await file.text())
       change(() => loaded)
       setSelection(null)
+      setGroup([])
       setPopupRoom(null)
       setMode('select')
       fit(loaded.rooms)
@@ -844,6 +914,7 @@ export default function App() {
         if (pending) setPending(null)
         else if (mode !== 'select') setMode('select')
         else if (popupRoom) setPopupRoom(null)
+        else if (groupIds.size) setGroup([])
         else setSelection(null)
         break
       case '+':
@@ -868,11 +939,13 @@ export default function App() {
         e.preventDefault()
         const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
         const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
-        if (selectedRoom) {
+        if (selectedRoom || groupIds.size >= 2) {
           change((m) => ({
             ...m,
             rooms: m.rooms.map((r) =>
-              r.id === selectedRoom.id ? { ...r, x: r.x + dx * grid, y: r.y + dy * grid } : r,
+              r.id === selectedRoom?.id || groupIds.has(r.id)
+                ? { ...r, x: r.x + dx * grid, y: r.y + dy * grid }
+                : r,
             ),
           }))
         } else {
@@ -898,7 +971,10 @@ export default function App() {
       placeRoom(toWorld(e.clientX, e.clientY))
       return
     }
-    if (mode === 'select') setSelection(null)
+    if (mode === 'select' && !e.shiftKey) {
+      setSelection(null)
+      setGroup([])
+    }
     startPan(e)
   }
 
@@ -961,7 +1037,7 @@ export default function App() {
       items: [
         { id: 'arrow', label: 'Cycle arrow', key: 'A', disabled: noLine },
         { id: 'label', label: 'Label…', key: 'E', disabled: noLine },
-        { id: 'delete', label: 'Delete selected', key: 'Del', disabled: !selection },
+        { id: 'delete', label: 'Delete selected', key: 'Del', disabled: !selection && groupIds.size < 2 },
       ],
     },
     {
@@ -1077,7 +1153,8 @@ export default function App() {
         className={`canvas mode-${mode}${spaceHeld ? ' pan-ready' : ''}`}
         style={{
           backgroundSize: `${gridSize}px ${gridSize}px`,
-          backgroundPosition: `${view.x}px ${view.y}px`,
+          // The dots sit in the middle of each background tile, so shift by half a tile to put them on the grid lines rooms snap to.
+          backgroundPosition: `${view.x - gridSize / 2}px ${view.y - gridSize / 2}px`,
         }}
         onPointerDown={onCanvasPointerDown}
         onPointerMove={onCanvasPointerMove}
@@ -1171,7 +1248,7 @@ export default function App() {
             <RoomBox
               key={room.id}
               room={room}
-              selected={selectedRoom?.id === room.id}
+              selected={selectedRoom?.id === room.id || groupIds.has(room.id)}
               overlay={overlay}
               color={colors.get(room.region)}
               dimmed={searching ? !hitRooms.has(room.id) : overlay && hasRoute && room.step === 0}
@@ -1273,7 +1350,7 @@ export default function App() {
       </div>
 
       <footer className="status">
-        <span>{statusText(mode, pending, selection, autoRoom?.name)}</span>
+        <span>{statusText(mode, pending, selection, autoRoom?.name, groupIds.size)}</span>
         {notice && <span className="notice">{notice}</span>}
       </footer>
 

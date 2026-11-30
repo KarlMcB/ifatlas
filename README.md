@@ -40,6 +40,7 @@ Press **M** (or click Menu) to open a dropdown listing every command with its ke
 | Ctrl/Cmd + wheel, pinch, + / − | Zoom |
 | 0 / F | Reset zoom / fit all rooms |
 | Space + drag, middle-drag | Pan |
+| Shift + click rooms | Highlight any number of rooms; drag one (or use the arrow keys) to move them all together, keeping their spacing. Del deletes them, Esc clears |
 | Option+Command + Up / Down | Increase / decrease the grid size (rooms snap to it when placed, moved, resized or tidied) |
 | Ctrl/Cmd + S / O | Save / Load |
 | Ctrl/Cmd + Z, Shift+Z | Undo / redo |
