@@ -183,7 +183,7 @@ function statusText(
   groupSize = 0,
 ): string {
   if (mode === 'select' && groupSize >= 2) {
-    return `${groupSize} rooms selected: drag any of them to move them together · arrow keys nudge · Shift+click adds or removes · Del deletes · Esc clears`
+    return `${groupSize} rooms selected: drag to move together · click a legend region to assign it · arrows nudge · Shift+click toggles · Del · Esc`
   }
   if (mode === 'place') {
     return autoName
@@ -474,6 +474,15 @@ export default function App() {
         setPopupRoom(room.id)
       },
     )
+  }
+
+  /** Puts every highlighted room into the given region. */
+  const assignRegion = (name: string) => {
+    change((m) => ({
+      ...m,
+      rooms: m.rooms.map((r) => (groupIds.has(r.id) ? { ...r, region: name } : r)),
+    }))
+    rememberRegion(name)
   }
 
   const toggleInGroup = (id: string) => {
@@ -1288,15 +1297,22 @@ export default function App() {
 
         {colors.size > 0 && (
           <div className="legend" aria-label="Regions">
+            {groupIds.size >= 2 && (
+              <div className="legend-hint">Click a region to give it to the {groupIds.size} selected rooms</div>
+            )}
             {[...colors].map(([name, color]) => (
               <button
                 key={name}
                 type="button"
                 className="legend-item"
-                title="Click to rename this region or change its colour"
+                title={
+                  groupIds.size >= 2
+                    ? `Put the ${groupIds.size} selected rooms in ${name}`
+                    : 'Click to rename this region or change its colour'
+                }
                 style={{ ['--region' as string]: color }}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => setDialog({ kind: 'regionName', id: name })}
+                onClick={() => (groupIds.size >= 2 ? assignRegion(name) : setDialog({ kind: 'regionName', id: name }))}
               >
                 <span className="legend-swatch" />
                 {name}
