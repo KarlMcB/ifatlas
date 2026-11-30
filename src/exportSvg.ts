@@ -1,4 +1,4 @@
-import { computeLinkPoints } from './geometry.ts'
+import { computeLinkPoints, sidePoint } from './geometry.ts'
 import { regionColors, routeLinkIds } from './regions.ts'
 import type { MapData, Room } from './types.ts'
 
@@ -216,6 +216,11 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
       out.push(
         `<text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="${label.length > 2 ? 11 : 12}" font-weight="700" fill="#ffffff">${label}</text>`,
       )
+    }
+    // Directions still waiting for a line.
+    for (const side of r.exits ?? []) {
+      const p = sidePoint(r, side)
+      out.push(`<circle cx="${p.x}" cy="${p.y}" r="5" fill="#ffffff" stroke="${INK}" stroke-width="2"/>`)
     }
     out.push(`</g>`)
   }

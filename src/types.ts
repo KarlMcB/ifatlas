@@ -34,6 +34,8 @@ export interface Room {
   puzzle: string
   /** A warning: death traps, thieves, things to save before. */
   danger: string
+  /** Directions marked as still needing a line (shown as filled white points). */
+  exits?: Side[]
 }
 
 export interface Link {

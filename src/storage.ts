@@ -63,6 +63,9 @@ export function parseMap(text: string): MapData {
       region: str(r.region).trim(),
       puzzle: str(r.puzzle),
       danger: str(r.danger),
+      exits: Array.isArray(r.exits)
+        ? [...new Set(r.exits.filter((s): s is Side => SIDES.includes(s as Side)))]
+        : [],
     })
   }
 

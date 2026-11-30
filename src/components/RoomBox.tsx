@@ -14,6 +14,11 @@ interface Props {
   matched: boolean
   mode: Mode
   pending: Anchor | null
+  /** Directions flagged as still needing a line. */
+  exits: Side[]
+  /** The direction points of this room are being edited. */
+  editingExits: boolean
+  onExitToggle: (roomId: string, side: Side) => void
   onPointerDown: (e: PointerEvent, room: Room) => void
   onResizeStart: (e: PointerEvent, room: Room) => void
   onHandleClick: (roomId: string, side: Side) => void
@@ -57,6 +62,9 @@ export default function RoomBox({
   matched,
   mode,
   pending,
+  exits,
+  editingExits,
+  onExitToggle,
   onPointerDown,
   onResizeStart,
   onHandleClick,
@@ -132,7 +140,23 @@ export default function RoomBox({
           </span>
         )}
       </div>
-      {mode === 'select' && <div className="resize" onPointerDown={(e) => onResizeStart(e, room)} />}
+      {!editingExits && exits.map((side) => <span key={side} className={`exit-dot h-${side}`} />)}
+      {editingExits &&
+        SIDES.map((side) => (
+          <button
+            key={side}
+            type="button"
+            aria-label={`Mark ${side} as needing a line`}
+            aria-pressed={exits.includes(side)}
+            className={`handle exit-point h-${side}${exits.includes(side) ? ' filled' : ''}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              onExitToggle(room.id, side)
+            }}
+          />
+        ))}
+      {mode === 'select' && !editingExits && <div className="resize" onPointerDown={(e) => onResizeStart(e, room)} />}
       {mode === 'line' &&
         SIDES.map((side) => (
           <button
@@ -141,7 +165,7 @@ export default function RoomBox({
             aria-label={`Connect at ${side}`}
             className={`handle h-${side}${
               pending?.roomId === room.id && pending.side === side ? ' active' : ''
-            }`}
+            }${exits.includes(side) ? ' marked' : ''}`}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation()

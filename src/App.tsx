@@ -42,6 +42,7 @@ type CommandId =
   | 'items'
   | 'uses'
   | 'puzzle'
+  | 'directions'
   | 'danger'
   | 'step'
   | 'region'
@@ -181,7 +182,11 @@ function statusText(
   selection: Selection,
   autoName?: string,
   groupSize = 0,
+  editingExits = false,
 ): string {
+  if (editingExits) {
+    return 'Click a point to mark it white (a line is still needed there) or clear it. Press P or click outside the box to finish.'
+  }
   if (mode === 'select' && groupSize >= 2) {
     return `${groupSize} rooms selected: drag to move together · click a legend region to assign it · arrows nudge · Shift+click toggles · Del · Esc`
   }
@@ -196,7 +201,7 @@ function statusText(
       : 'Click a side or corner handle on the first room. Esc cancels.'
   }
   if (selection?.type === 'room') {
-    return 'Room: drag to move · D description · I items · U use here · P puzzle · W danger · S step · G region · E rename · Del delete'
+    return 'Room: drag to move · D description · I items · U use here · Q puzzle · P direction points · W danger · S step · G region · E rename · Del delete'
   }
   if (selection?.type === 'link') {
     return 'Line: click it to toggle solid/dashed · A arrow · E label · Del delete'
@@ -215,6 +220,8 @@ export default function App() {
   const [autoRoom, setAutoRoom] = useState<AutoRoom | null>(null)
   const [grid, setGrid] = useState(loadGrid)
   const [menuOpen, setMenuOpen] = useState(false)
+  /** The room whose direction points are being edited (key P). */
+  const [dirRoom, setDirRoom] = useState<string | null>(null)
   /** Rooms picked together with Shift+click; they move as one block. */
   const [group, setGroup] = useState<string[]>([])
   /** Picking a single thing (including from search results) ends a multi-selection. */
@@ -434,6 +441,8 @@ export default function App() {
     e.stopPropagation()
     if (e.button !== 0 || mode !== 'select') return
     setPopupRoom(null)
+    if (dirRoom === room.id) return // inside the room being edited: only its points react
+    setDirRoom(null)
     if (e.shiftKey) {
       toggleInGroup(room.id)
       return
@@ -476,6 +485,17 @@ export default function App() {
       },
     )
   }
+
+  /** Flags or clears a direction as still needing a line. */
+  const toggleExit = (roomId: string, side: Side) =>
+    change((m) => ({
+      ...m,
+      rooms: m.rooms.map((r) => {
+        if (r.id !== roomId) return r
+        const exits = r.exits ?? []
+        return { ...r, exits: exits.includes(side) ? exits.filter((s) => s !== side) : [...exits, side] }
+      }),
+    }))
 
   /** Puts every highlighted room into the given region. */
   const assignRegion = (name: string) => {
@@ -549,7 +569,17 @@ export default function App() {
       // Named after the two box points it joins, e.g. east of one room to west of the next: "E/W".
       label: `${pending.side.toUpperCase()}/${side.toUpperCase()}`,
     }
-    change((m) => ({ ...m, links: [...m.links, link] }))
+    // A line that lands on a flagged direction answers it, so that point is switched off.
+    const answered = [link.from, link.to]
+    change((m) => ({
+      ...m,
+      links: [...m.links, link],
+      rooms: m.rooms.map((r) =>
+        answered.some((a) => a.roomId === r.id && r.exits?.includes(a.side))
+          ? { ...r, exits: r.exits?.filter((side) => !answered.some((a) => a.roomId === r.id && a.side === side)) }
+          : r,
+      ),
+    }))
     setPending(null)
     setMode('select')
     setSelection({ type: 'link', id })
@@ -576,6 +606,7 @@ export default function App() {
     setPending(null)
     setAutoRoom(null)
     setPopupRoom(null)
+    setDirRoom(null)
   }
 
   const tidy = () => change((m) => ({ ...m, rooms: tidyRooms(m.rooms, grid) }))
@@ -645,6 +676,8 @@ export default function App() {
       case 'step':
       case 'region':
         return roomId ? setDialog({ kind: id, id: roomId }) : undefined
+      case 'directions':
+        return roomId ? setDirRoom(roomId) : undefined
       case 'rename':
         return roomId ? setDialog({ kind: 'name', id: roomId }) : undefined
       case 'arrow':
@@ -888,6 +921,15 @@ export default function App() {
         break
       case 'p':
       case 'P':
+        e.preventDefault()
+        if (dirRoom) setDirRoom(null)
+        else if (selectedRoom) {
+          setDirRoom(selectedRoom.id)
+          setPopupRoom(null)
+        }
+        break
+      case 'q':
+      case 'Q':
       case 'w':
       case 'W':
       case 'u':
@@ -898,8 +940,8 @@ export default function App() {
       case 'G': {
         if (!selectedRoom) break
         e.preventDefault() // keep the keypress out of the dialog's input
-        const kind = ({ p: 'puzzle', w: 'danger', u: 'uses', s: 'step', g: 'region' } as const)[
-          e.key.toLowerCase() as 'p' | 'w' | 'u' | 's' | 'g'
+        const kind = ({ q: 'puzzle', w: 'danger', u: 'uses', s: 'step', g: 'region' } as const)[
+          e.key.toLowerCase() as 'q' | 'w' | 'u' | 's' | 'g'
         ]
         setDialog({ kind, id: selectedRoom.id })
         break
@@ -931,7 +973,8 @@ export default function App() {
         deleteSelection()
         break
       case 'Escape':
-        if (pending) setPending(null)
+        if (dirRoom) setDirRoom(null)
+        else if (pending) setPending(null)
         else if (mode !== 'select') setMode('select')
         else if (popupRoom) setPopupRoom(null)
         else if (groupIds.size) setGroup([])
@@ -987,6 +1030,7 @@ export default function App() {
     }
     if (e.button !== 0) return
     setPopupRoom(null)
+    setDirRoom(null)
     if (mode === 'place') {
       placeRoom(toWorld(e.clientX, e.clientY))
       return
@@ -1045,7 +1089,8 @@ export default function App() {
         { id: 'description', label: 'Description…', key: 'D', disabled: noRoom },
         { id: 'items', label: 'Items…', key: 'I', disabled: noRoom },
         { id: 'uses', label: 'Use here…', key: 'U', disabled: noRoom },
-        { id: 'puzzle', label: 'Puzzle…', key: 'P', disabled: noRoom },
+        { id: 'puzzle', label: 'Puzzle…', key: 'Q', disabled: noRoom },
+        { id: 'directions', label: 'Direction points', key: 'P', disabled: noRoom },
         { id: 'danger', label: 'Danger…', key: 'W', disabled: noRoom },
         { id: 'step', label: 'Walkthrough step…', key: 'S', disabled: noRoom },
         { id: 'region', label: 'Region…', key: 'G', disabled: noRoom },
@@ -1292,6 +1337,9 @@ export default function App() {
               matched={searching && hitRooms.has(room.id)}
               mode={mode}
               pending={pending}
+              exits={room.exits ?? []}
+              editingExits={dirRoom === room.id}
+              onExitToggle={toggleExit}
               onPointerDown={onRoomPointerDown}
               onResizeStart={onResizeStart}
               onHandleClick={onHandleClick}
@@ -1372,7 +1420,16 @@ export default function App() {
               {popup.uses.length ? 'Edit use here' : 'Add use here'} <kbd>U</kbd>
             </button>
             <button type="button" onClick={() => setDialog({ kind: 'puzzle', id: popup.id })}>
-              {popup.puzzle ? 'Edit puzzle' : 'Add puzzle'} <kbd>P</kbd>
+              {popup.puzzle ? 'Edit puzzle' : 'Add puzzle'} <kbd>Q</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDirRoom(popup.id)
+                setPopupRoom(null)
+              }}
+            >
+              Direction points <kbd>P</kbd>
             </button>
             <button type="button" onClick={() => setDialog({ kind: 'danger', id: popup.id })}>
               {popup.danger ? 'Edit danger' : 'Add danger'} <kbd>W</kbd>
@@ -1394,7 +1451,7 @@ export default function App() {
       </div>
 
       <footer className="status">
-        <span>{statusText(mode, pending, selection, autoRoom?.name, groupIds.size)}</span>
+        <span>{statusText(mode, pending, selection, autoRoom?.name, groupIds.size, dirRoom !== null)}</span>
         {notice && <span className="notice">{notice}</span>}
       </footer>
 
