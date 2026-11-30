@@ -70,5 +70,11 @@ export function parseMap(text: string): MapData {
       label: str(l.label),
     })
   }
-  return { rooms, links }
+  const regionColors: Record<string, string> = {}
+  if (isObj(raw.regionColors)) {
+    for (const [name, color] of Object.entries(raw.regionColors)) {
+      if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) regionColors[name] = color.toLowerCase()
+    }
+  }
+  return { rooms, links, regionColors }
 }

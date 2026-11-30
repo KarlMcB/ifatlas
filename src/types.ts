@@ -49,6 +49,8 @@ export interface Link {
 export interface MapData {
   rooms: Room[]
   links: Link[]
+  /** Region name -> hex colour, for regions whose colour was chosen by hand. */
+  regionColors?: Record<string, string>
 }
 
 export interface View {

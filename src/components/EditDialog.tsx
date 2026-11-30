@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 
 interface Props {
   title: string
@@ -11,6 +12,8 @@ interface Props {
   firstLineWords?: boolean
   onSave: (value: string) => void
   onCancel: () => void
+  /** Extra content shown under the text field, e.g. quick-pick buttons. */
+  children?: ReactNode
 }
 
 /** Capitalizes the first letter of the text and of every line. */
@@ -24,7 +27,7 @@ const capitalizeFirstLineWords = (s: string) => {
   return nl < 0 ? capitalizeWords(s) : capitalizeWords(s.slice(0, nl)) + capitalize(s.slice(nl))
 }
 
-export default function EditDialog({ title, hint, initial, multiline, eachWord, firstLineWords, onSave, onCancel }: Props) {
+export default function EditDialog({ title, hint, initial, multiline, eachWord, firstLineWords, onSave, onCancel, children }: Props) {
   const [value, setValue] = useState(initial)
   const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
 
@@ -89,6 +92,7 @@ export default function EditDialog({ title, hint, initial, multiline, eachWord, 
             onKeyDown={onKeyDown}
           />
         )}
+        {children}
         {hint && <p className="dialog-hint">{hint}</p>}
         <div className="dialog-actions">
           <button type="button" onClick={onCancel}>

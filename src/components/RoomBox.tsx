@@ -75,7 +75,9 @@ export default function RoomBox({
     >
       {room.region && <div className="room-stripe" />}
       {overlay && room.step > 0 && <div className="step-badge">{room.step}</div>}
-      <div className="room-name">{room.name}</div>
+      <div className="room-name" title={room.name}>
+        {room.name}
+      </div>
       <div className="room-icons">
         {room.danger && (
           <span className="icon danger-icon">

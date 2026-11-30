@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import './App.css'
 import EditDialog from './components/EditDialog.tsx'
+import RegionDialog from './components/RegionDialog.tsx'
 import RoomBox from './components/RoomBox.tsx'
 import {
   DEFAULT_H,
@@ -27,6 +28,47 @@ import { searchMap } from './search.ts'
 import type { SearchHit } from './search.ts'
 import { parseMap, serializeMap } from './storage.ts'
 import type { Anchor, ArrowMode, MapData, Mode, Point, Room, Side, View } from './types.ts'
+
+type CommandId =
+  | 'newRoom'
+  | 'autoRoom'
+  | 'drawLine'
+  | 'tidy'
+  | 'route'
+  | 'fit'
+  | 'resetZoom'
+  | 'search'
+  | 'description'
+  | 'items'
+  | 'uses'
+  | 'puzzle'
+  | 'danger'
+  | 'step'
+  | 'region'
+  | 'rename'
+  | 'arrow'
+  | 'label'
+  | 'delete'
+  | 'newMap'
+  | 'save'
+  | 'load'
+  | 'export'
+
+interface MenuItem {
+  id: CommandId
+  label: string
+  /** Keyboard shortcut shown beside the item. */
+  key?: string
+  active?: boolean
+  disabled?: boolean
+}
+
+interface MenuSection {
+  title: string
+  items: MenuItem[]
+}
+
+const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl+'
 
 type Selection = { type: 'room' | 'link'; id: string } | null
 type RoomField = 'puzzle' | 'danger' | 'uses' | 'step' | 'region'
@@ -150,7 +192,7 @@ function statusText(mode: Mode, pending: Anchor | null, selection: Selection, au
   if (selection?.type === 'link') {
     return 'Line: click it to toggle solid/dashed · A arrow · E label · Del delete'
   }
-  return 'N new room · L draw line · T tidy · R route overlay · / search · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
+  return 'M menu · N new room · L draw line · T tidy · R route overlay · / search · wheel to scroll · Ctrl/Cmd+wheel to zoom · Space+drag to pan'
 }
 
 export default function App() {
@@ -163,6 +205,7 @@ export default function App() {
   const [pending, setPending] = useState<Anchor | null>(null)
   const [autoRoom, setAutoRoom] = useState<AutoRoom | null>(null)
   const [grid, setGrid] = useState(loadGrid)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [mouse, setMouse] = useState<Point | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [spaceHeld, setSpaceHeld] = useState(false)
@@ -425,7 +468,8 @@ export default function App() {
       to: { roomId, side },
       dashed: false,
       arrow: 'none' as ArrowMode,
-      label: '',
+      // Named after the two box points it joins, e.g. east of one room to west of the next: "E/W".
+      label: `${pending.side.toUpperCase()}/${side.toUpperCase()}`,
     }
     change((m) => ({ ...m, links: [...m.links, link] }))
     setPending(null)
@@ -474,6 +518,7 @@ export default function App() {
     const { id } = selection
     if (selection.type === 'room') {
       change((m) => ({
+        ...m,
         rooms: m.rooms.filter((r) => r.id !== id),
         links: m.links.filter((l) => l.from.roomId !== id && l.to.roomId !== id),
       }))
@@ -482,6 +527,53 @@ export default function App() {
     }
     setSelection(null)
     setPopupRoom(null)
+  }
+
+  /** Runs a menu command; the menu items themselves are just data. */
+  const runCommand = (id: CommandId) => {
+    const roomId = selectedRoom?.id
+    switch (id) {
+      case 'newRoom':
+        return toggleMode('place')
+      case 'autoRoom':
+        return setDialog({ kind: 'auto', id: '' })
+      case 'drawLine':
+        return toggleMode('line')
+      case 'tidy':
+        return tidy()
+      case 'route':
+        return setOverlay((o) => !o)
+      case 'fit':
+        return fit()
+      case 'resetZoom':
+        return zoomCenter(1 / view.zoom)
+      case 'search':
+        return searchRef.current?.focus()
+      case 'description':
+      case 'items':
+      case 'uses':
+      case 'puzzle':
+      case 'danger':
+      case 'step':
+      case 'region':
+        return roomId ? setDialog({ kind: id, id: roomId }) : undefined
+      case 'rename':
+        return roomId ? setDialog({ kind: 'name', id: roomId }) : undefined
+      case 'arrow':
+        return selectedLink ? cycleArrow(selectedLink.id) : undefined
+      case 'label':
+        return selectedLink ? setDialog({ kind: 'label', id: selectedLink.id }) : undefined
+      case 'delete':
+        return deleteSelection()
+      case 'newMap':
+        return newMap()
+      case 'save':
+        return save()
+      case 'load':
+        return fileRef.current?.click()
+      case 'export':
+        return exportSvg()
+    }
   }
 
   const save = () => {
@@ -628,6 +720,16 @@ export default function App() {
     const target = e.target as HTMLElement
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || dialog) return
 
+    if (menuOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setMenuOpen(false)
+        return
+      }
+      // Any other command key closes the menu and then does its job.
+      if (!['Shift', 'Meta', 'Alt', 'Control', 'm', 'M'].includes(e.key)) setMenuOpen(false)
+    }
+
     if (e.key === ' ') {
       e.preventDefault()
       spaceRef.current = true
@@ -667,6 +769,11 @@ export default function App() {
     if (e.altKey) return
 
     switch (e.key) {
+      case 'm':
+      case 'M':
+        e.preventDefault()
+        setMenuOpen((o) => !o)
+        break
       case 'n':
       case 'N':
         toggleMode('place')
@@ -802,7 +909,7 @@ export default function App() {
   /* ---------- derived ---------- */
 
   const routeLinks = useMemo(() => routeLinkIds(map), [map])
-  const colors = useMemo(() => regionColors(map.rooms), [map.rooms])
+  const colors = useMemo(() => regionColors(map.rooms, map.regionColors), [map.rooms, map.regionColors])
   const hasRoute = map.rooms.some((r) => r.step > 0)
   const roomsById = useMemo(() => new Map(map.rooms.map((r) => [r.id, r])), [map.rooms])
 
@@ -815,23 +922,101 @@ export default function App() {
   const pendingFrom = pending ? roomsById.get(pending.roomId) : undefined
   const pendingPoint = pending && pendingFrom ? sidePoint(pendingFrom, pending.side) : null
 
+  const noRoom = !selectedRoom
+  const noLine = !selectedLink
+  const menuSections: MenuSection[] = [
+    {
+      title: 'Add',
+      items: [
+        { id: 'newRoom', label: 'New room', key: 'N', active: mode === 'place' },
+        { id: 'autoRoom', label: 'Auto room…', key: 'A' },
+        { id: 'drawLine', label: 'Draw line', key: 'L', active: mode === 'line' },
+      ],
+    },
+    {
+      title: 'Map',
+      items: [
+        { id: 'tidy', label: 'Tidy', key: 'T' },
+        { id: 'route', label: 'Route overlay', key: 'R', active: overlay },
+        { id: 'fit', label: 'Fit to window', key: 'F' },
+        { id: 'resetZoom', label: 'Reset zoom', key: '0' },
+        { id: 'search', label: 'Search', key: '/' },
+      ],
+    },
+    {
+      title: 'Selected room',
+      items: [
+        { id: 'description', label: 'Description…', key: 'D', disabled: noRoom },
+        { id: 'items', label: 'Items…', key: 'I', disabled: noRoom },
+        { id: 'uses', label: 'Use here…', key: 'U', disabled: noRoom },
+        { id: 'puzzle', label: 'Puzzle…', key: 'P', disabled: noRoom },
+        { id: 'danger', label: 'Danger…', key: 'W', disabled: noRoom },
+        { id: 'step', label: 'Walkthrough step…', key: 'S', disabled: noRoom },
+        { id: 'region', label: 'Region…', key: 'G', disabled: noRoom },
+        { id: 'rename', label: 'Rename…', key: 'E', disabled: noRoom },
+      ],
+    },
+    {
+      title: 'Selected line',
+      items: [
+        { id: 'arrow', label: 'Cycle arrow', key: 'A', disabled: noLine },
+        { id: 'label', label: 'Label…', key: 'E', disabled: noLine },
+        { id: 'delete', label: 'Delete selected', key: 'Del', disabled: !selection },
+      ],
+    },
+    {
+      title: 'File',
+      items: [
+        { id: 'newMap', label: 'New map', disabled: map.rooms.length === 0 && map.links.length === 0 },
+        { id: 'save', label: 'Save', key: `${MOD}S` },
+        { id: 'load', label: 'Load…', key: `${MOD}O` },
+        { id: 'export', label: 'Export SVG', disabled: map.rooms.length === 0 },
+      ],
+    },
+  ]
+
   return (
     <div className="app">
       <header className="toolbar">
         <span className="brand">IF Mapper</span>
-        <div className="group">
-          <button type="button" className={mode === 'place' ? 'active' : ''} onClick={() => toggleMode('place')}>
-            New Room <kbd>N</kbd>
+        <div className="menu-wrap">
+          <button
+            type="button"
+            className={menuOpen ? 'active' : ''}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            Menu <kbd>M</kbd>
           </button>
-          <button type="button" onClick={() => setDialog({ kind: 'auto', id: '' })}>
-            Auto Room <kbd>A</kbd>
-          </button>
-          <button type="button" className={mode === 'line' ? 'active' : ''} onClick={() => toggleMode('line')}>
-            Draw Line <kbd>L</kbd>
-          </button>
-          <button type="button" onClick={tidy}>
-            Tidy <kbd>T</kbd>
-          </button>
+          {menuOpen && (
+            <>
+              <div className="menu-backdrop" onPointerDown={() => setMenuOpen(false)} />
+              <div className="menu" role="menu">
+                {menuSections.map((section) => (
+                  <div className="menu-section" key={section.title}>
+                    <div className="menu-title">{section.title}</div>
+                    {section.items.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="menuitem"
+                        className={`menu-item${item.active ? ' active' : ''}`}
+                        disabled={item.disabled}
+                        onClick={() => {
+                          setMenuOpen(false)
+                          runCommand(item.id)
+                        }}
+                      >
+                        <span>{item.label}</span>
+                        {item.key && <kbd>{item.key}</kbd>}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
         <div className="group">
           <button type="button" onClick={undo} disabled={!canUndo}>
@@ -841,36 +1026,12 @@ export default function App() {
             Redo
           </button>
         </div>
-        <div className="group">
-          <button
-            type="button"
-            className={overlay ? 'active' : ''}
-            onClick={() => setOverlay((o) => !o)}
-            title="Show walkthrough step numbers and highlight the route"
-          >
-            Route <kbd>R</kbd>
-          </button>
-          <button type="button" onClick={exportSvg} disabled={map.rooms.length === 0}>
-            Export SVG
-          </button>
-        </div>
-        <div className="group">
-          <button type="button" onClick={newMap} disabled={map.rooms.length === 0 && map.links.length === 0}>
-            New Map
-          </button>
-          <button type="button" onClick={save}>
-            Save
-          </button>
-          <button type="button" onClick={() => fileRef.current?.click()}>
-            Load
-          </button>
-        </div>
         <div className="group search">
           <input
             ref={searchRef}
             type="search"
             aria-label="Search the map"
-            placeholder="Search rooms, items, notes…  /"
+            placeholder="Search rooms, items, notes…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -900,9 +1061,6 @@ export default function App() {
           <span className="zoom-level">{Math.round(view.zoom * 100)}%</span>
           <button type="button" aria-label="Zoom in" onClick={() => zoomCenter(1.2)}>
             +
-          </button>
-          <button type="button" onClick={() => fit()}>
-            Fit <kbd>F</kbd>
           </button>
         </div>
         <input
@@ -1058,7 +1216,7 @@ export default function App() {
                 key={name}
                 type="button"
                 className="legend-item"
-                title="Click to rename this region"
+                title="Click to rename this region or change its colour"
                 style={{ ['--region' as string]: color }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => setDialog({ kind: 'regionName', id: name })}
@@ -1136,20 +1294,30 @@ export default function App() {
         />
       )}
       {dialog?.kind === 'regionName' && (
-        <EditDialog
-          title="Rename region"
-          hint="Renames the region on every room in it. Using the name of another region merges the two."
-          initial={dialog.id}
+        <RegionDialog
+          name={dialog.id}
+          autoColor={regionColors(map.rooms).get(dialog.id) ?? '#888888'}
+          customColor={map.regionColors?.[dialog.id] ?? null}
           onCancel={() => setDialog(null)}
-          onSave={(v) => {
+          onSave={(rawName, picked) => {
             const oldName = dialog.id
-            const newName = v.trim()
+            const newName = rawName.trim() || oldName
+            const oldColor = map.regionColors?.[oldName] ?? null
             setDialog(null)
-            if (!newName || newName === oldName) return
-            change((m) => ({
-              ...m,
-              rooms: m.rooms.map((r) => (r.region === oldName ? { ...r, region: newName } : r)),
-            }))
+            if (newName === oldName && picked === oldColor) return
+            change((m) => {
+              const overrides = { ...m.regionColors }
+              delete overrides[oldName]
+              if (picked) overrides[newName] = picked
+              return {
+                ...m,
+                rooms:
+                  newName === oldName
+                    ? m.rooms
+                    : m.rooms.map((r) => (r.region === oldName ? { ...r, region: newName } : r)),
+                regionColors: overrides,
+              }
+            })
             if (lastRegion.current === oldName) rememberRegion(newName)
           }}
         />
@@ -1232,7 +1400,7 @@ export default function App() {
       {dialog && dialogLink && (
         <EditDialog
           title="Line label"
-          hint='Short text such as "up", "down", "in" or "out". Leave empty to remove.'
+          hint="Rename the line, or pick Up/Down or In/Out below, which also makes it dashed. Leave empty to remove the label."
           initial={dialogLink.label}
           onCancel={() => setDialog(null)}
           onSave={(v) => {
@@ -1242,7 +1410,25 @@ export default function App() {
             }))
             setDialog(null)
           }}
-        />
+        >
+          <div className="quick-options">
+            {['Up/Down', 'In/Out'].map((text) => (
+              <button
+                key={text}
+                type="button"
+                onClick={() => {
+                  change((m) => ({
+                    ...m,
+                    links: m.links.map((l) => (l.id === dialogLink.id ? { ...l, label: text, dashed: true } : l)),
+                  }))
+                  setDialog(null)
+                }}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        </EditDialog>
       )}
     </div>
   )

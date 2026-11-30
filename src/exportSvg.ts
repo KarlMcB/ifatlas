@@ -68,7 +68,7 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
   const mapH = maxY - minY
   const width = Math.max(mapW + PAD * 2, 900)
 
-  const colors = regionColors(rooms)
+  const colors = regionColors(rooms, map.regionColors)
   const route = overlay ? routeLinkIds(map) : new Set<string>()
   const points = computeLinkPoints(map)
 
@@ -172,21 +172,31 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
       `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="#ffffff" stroke="${border}" stroke-width="2"/>`,
     )
     out.push(`<path d="M${r.x + 1},${r.y + 9} V${r.y + 6} a5,5 0 0 1 5,-5 H${r.x + r.w - 6} a5,5 0 0 1 5,5 V${r.y + 9} Z" fill="${color}"/>`)
+    // Long names wrap onto extra lines, pushing the item list down.
     const nameChars = Math.floor((r.w - 20) / 7.6)
-    out.push(
-      `<text x="${r.x + 10}" y="${r.y + 28}" font-size="14" font-weight="700" fill="${INK}">${esc(clip(r.name, nameChars))}</text>`,
+    const maxNameLines = Math.max(1, Math.floor((r.h - 46) / 17))
+    let nameLines = wrap(r.name, nameChars)
+    if (nameLines.length > maxNameLines) {
+      nameLines = nameLines.slice(0, maxNameLines)
+      nameLines[maxNameLines - 1] += '…'
+    }
+    nameLines.forEach((ln, i) =>
+      out.push(
+        `<text x="${r.x + 10}" y="${r.y + 28 + i * 17}" font-size="14" font-weight="700" fill="${INK}">${esc(clip(ln, nameChars))}</text>`,
+      ),
     )
+    const itemsTop = 46 + (nameLines.length - 1) * 17
     const itemLines = [
       ...r.items.map((t) => ({ t: t.replace(/\s*\(TREASURE[^)]*\)/i, ' ★'), c: MUTED })),
       ...r.uses.map((t) => ({ t: `→ ${t}`, c: '#2e7d32' })),
     ]
-    const maxLines = Math.max(1, Math.floor((r.h - 40) / 13))
+    const maxLines = Math.max(1, Math.floor((r.h - itemsTop + 6) / 13))
     const shown = itemLines.slice(0, maxLines)
     if (itemLines.length > maxLines) shown[maxLines - 1] = { t: `+${itemLines.length - maxLines + 1} more`, c: MUTED }
     const chars = Math.floor((r.w - 20) / 5.9)
     shown.forEach((ln, i) =>
       out.push(
-        `<text x="${r.x + 10}" y="${r.y + 46 + i * 13}" font-size="11" fill="${ln.c}">${esc(clip(ln.t, chars))}</text>`,
+        `<text x="${r.x + 10}" y="${r.y + itemsTop + i * 13}" font-size="11" fill="${ln.c}">${esc(clip(ln.t, chars))}</text>`,
       ),
     )
     let mx = r.x + r.w - 12

@@ -10,18 +10,22 @@ An app for mapping areas and tracking objects while playing interactive fiction 
 - **Descriptions and items** – click a room to open a popup for adding either; hover the room's icons to read them
 - **Lines** – connect any side or corner of one room to any side or corner of another
   - several lines can share a side and fan out
+  - a new line is labelled from the two box points it joins (east of one room to west of the next is "E/W"); press E to rename it, or pick Up/Down or In/Out there to relabel it and make it dashed
   - click a line to toggle solid/dashed; add arrows for one-way passages; add short labels ("up", "in", …)
 - **Tidy** – snaps rooms to a grid and separates overlapping rooms
 - **Zoom and scroll** – an infinite canvas
 - **New map** – the New Map button clears the canvas; Undo brings the old map back
 - **Save / Load** – maps are stored as JSON files (one file per game); the current map is also autosaved in the browser
-- **Regions** – the colour legend in the lower left lists them; click one to rename it on every room
+- **Regions** – the colour legend in the lower left lists them; click one to rename it or change its colour (swatches or a colour wheel)
 - **Undo / redo**
 
 ## Shortcuts
 
+Press **M** (or click Menu) to open a dropdown listing every command with its key; click an item to run it.
+
 | Key | Action |
 |---|---|
+| M | Open / close the menu |
 | N | New room (then click an empty spot) |
 | A | Auto room: type or paste text (first line = name, the rest = description), then click an empty spot. With a line selected, A cycles its arrow instead |
 | L | Draw line (click a handle on each room) |
