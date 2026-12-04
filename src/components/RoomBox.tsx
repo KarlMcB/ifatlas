@@ -41,9 +41,9 @@ function DescriptionIcon() {
   )
 }
 
-function ItemsIcon() {
+function ItemsIcon({ size = 16 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true">
       <path
         d="M2 5.5 8 2l6 3.5v5L8 14l-6-3.5z M2 5.5 8 9l6-3.5 M8 9v5"
         fill="none"
@@ -79,9 +79,37 @@ export default function RoomBox({
     { key: 'danger', label: 'Danger', cls: 'danger-icon', icon: <b>⚠</b>, lines: room.danger ? room.danger.split('\n') : [] },
   ].filter((s) => s.lines.length > 0)
 
+  // With full info on, the notes are written inside the box, each kind on its own row with its
+  // entries separated by commas. A box has a fixed size, so work out how many text lines fit; a row
+  // that is too long is cut with "…", and rows that don't fit at all are folded into "+N more"
+  // (the hover popup always has everything).
+  const noteRows = fullSections.map((sec) => ({
+    key: sec.key,
+    cls: sec.cls,
+    icon: sec.key === 'items' ? <ItemsIcon size={12} /> : sec.key === 'uses' ? <b>→</b> : sec.key === 'puzzle' ? <b>?</b> : <b>⚠</b>,
+    text: sec.lines.join(', '),
+    count: sec.lines.length,
+  }))
+  const nameLines = Math.max(1, Math.ceil((room.name.length * 8.2) / Math.max(40, room.w - 24)))
+  const spaceUsed = (room.region ? 18 : 8) + 16 + nameLines * 20 // padding, borders, notes margin and the name
+  const capacity = Math.max(0, Math.floor((room.h - spaceUsed) / 16))
+  const charsPerLine = Math.max(8, Math.floor((room.w - 41) / 6.4)) // 12px text beside a 12px icon
+  const wanted = noteRows.map((r) => Math.max(1, Math.ceil(r.text.length / charsPerLine)))
+  const needsMore = capacity >= 2 && wanted.reduce((n, l) => n + l, 0) > capacity
+  let budget = needsMore ? capacity - 1 : capacity
+  const shownNotes: ((typeof noteRows)[number] & { clamp: number })[] = []
+  for (const [i, row] of noteRows.entries()) {
+    if (budget < 1) break
+    const clamp = Math.min(wanted[i], budget)
+    budget -= clamp
+    shownNotes.push({ ...row, clamp })
+  }
+  const hiddenNotes = noteRows.slice(shownNotes.length).reduce((n, r) => n + r.count, 0)
+  const showNotes = fullInfo && noteRows.length > 0 && capacity >= 1
+
   return (
     <div
-      className={`room${selected ? ' selected' : ''}${room.danger ? ' has-danger' : ''}${room.region ? ' has-region' : ''}${dimmed ? ' dimmed' : ''}${matched ? ' matched' : ''}`}
+      className={`room${selected ? ' selected' : ''}${room.danger ? ' has-danger' : ''}${room.region ? ' has-region' : ''}${dimmed ? ' dimmed' : ''}${matched ? ' matched' : ''}${showNotes ? ' notes-mode' : ''}`}
       style={{
         left: room.x,
         top: room.y,
@@ -97,7 +125,7 @@ export default function RoomBox({
         {room.name}
       </div>
       <div className="room-icons">
-        {room.danger && (
+        {!showNotes && room.danger && (
           <span className="icon danger-icon">
             <b aria-label="Danger">⚠</b>
             <span className="tip">
@@ -110,7 +138,7 @@ export default function RoomBox({
             </span>
           </span>
         )}
-        {room.puzzle && (
+        {!showNotes && room.puzzle && (
           <span className="icon puzzle-icon">
             <b aria-label="Puzzle">?</b>
             <span className="tip">
@@ -124,12 +152,12 @@ export default function RoomBox({
           </span>
         )}
         {room.description && (
-          <span className="icon">
+          <span className="icon desc-icon">
             <DescriptionIcon />
             <span className="tip">{room.description}</span>
           </span>
         )}
-        {room.items.length > 0 && (
+        {!showNotes && room.items.length > 0 && (
           <span className="icon">
             <ItemsIcon />
             <span className="tip">
@@ -142,7 +170,7 @@ export default function RoomBox({
             </span>
           </span>
         )}
-        {room.uses.length > 0 && (
+        {!showNotes && room.uses.length > 0 && (
           <span className="icon uses-icon">
             <b aria-label="Use here">→</b>
             <span className="tip">
@@ -156,6 +184,19 @@ export default function RoomBox({
           </span>
         )}
       </div>
+      {showNotes && (
+        <div className="room-notes">
+          {shownNotes.map((n) => (
+            <div className="note-row" key={n.key}>
+              <span className={`note-icon ${n.cls}`}>{n.icon}</span>
+              <span className="note-text" style={{ WebkitLineClamp: n.clamp }}>
+                {n.text}
+              </span>
+            </div>
+          ))}
+          {hiddenNotes > 0 && <div className="note-more">+{hiddenNotes} more</div>}
+        </div>
+      )}
       {fullInfo && !editingExits && fullSections.length > 0 && (
         <div className="full-tip">
           {fullSections.map((sec) => (
@@ -163,11 +204,7 @@ export default function RoomBox({
               <span className={`icon ${sec.cls}`}>{sec.icon}</span>
               <div>
                 <strong>{sec.label}</strong>
-                <ul>
-                  {sec.lines.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
+                <div className="full-list">{sec.lines.join(', ')}</div>
               </div>
             </div>
           ))}

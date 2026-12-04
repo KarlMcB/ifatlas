@@ -706,7 +706,10 @@ kbd {
   background: var(--bg);
 }
 
-.menu-item.active {
+/* Beats the general button.active style, which would paint the whole row solid blue. */
+.menu-item.active,
+.menu-item.active:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
   font-weight: 600;
 }
@@ -723,6 +726,41 @@ kbd {
   display: flex;
   gap: 8px;
   margin-top: 10px;
+}
+
+/* ---------- existing regions in the Region window ---------- */
+
+.region-picks {
+  margin-top: 12px;
+}
+
+.region-picks-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.region-picks-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+
+.region-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.region-pick.current {
+  border-color: var(--region);
+  box-shadow: inset 0 0 0 1px var(--region);
 }
 
 /* ---------- map title ---------- */
@@ -936,8 +974,77 @@ mark.hl {
 
 /* ---------- full info on hover (key V) ---------- */
 
-.full-info .icon .tip {
+.full-info .icon:not(.desc-icon) .tip {
   display: none !important;
+}
+
+/* The description icon keeps its own tooltip, so hide the room popup while it is shown. */
+.room:has(.desc-icon:hover) .full-tip {
+  display: none;
+}
+
+/* Notes written inside the box (full info on). */
+.room-notes {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+}
+
+.note-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.note-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 16px;
+}
+
+.note-icon:not(.danger-icon):not(.puzzle-icon):not(.uses-icon) {
+  color: var(--muted);
+}
+
+/* With notes written in the box, the description icon moves to the corner to save a line. */
+.room.notes-mode .room-icons {
+  position: absolute;
+  top: 20px;
+  right: 8px;
+  margin: 0;
+}
+
+.room.notes-mode:not(.has-region) .room-icons {
+  top: 8px;
+}
+
+.room.notes-mode .room-name {
+  padding-right: 22px;
+}
+
+.note-icon b {
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.note-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.note-more {
+  color: var(--muted);
+  font-style: italic;
 }
 
 .full-tip {
@@ -980,7 +1087,6 @@ mark.hl {
   cursor: default;
 }
 
-.full-row ul {
-  margin: 2px 0 0;
-  padding-left: 18px;
+.full-list {
+  margin-top: 2px;
 }

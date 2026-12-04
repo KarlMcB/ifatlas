@@ -24,6 +24,7 @@ import {
   snap,
   tidyRooms,
 } from './geometry.ts'
+import { downloadPdf } from './exportPdf.ts'
 import { buildSvg } from './exportSvg.ts'
 import { regionColors, routeLinkIds } from './regions.ts'
 import { searchMap } from './search.ts'
@@ -223,7 +224,7 @@ export default function App() {
   const [pending, setPending] = useState<Anchor | null>(null)
   const [autoRoom, setAutoRoom] = useState<AutoRoom | null>(null)
   const [grid, setGrid] = useState(loadGrid)
-  /** V: hovering a box lists all its items, use here, puzzle and danger entries in full. */
+  /** V: boxes list their items, use here, puzzle and danger entries instead of icons; hovering shows them all. */
   const [fullInfo, setFullInfo] = useState(loadFullInfo)
   const [menuOpen, setMenuOpen] = useState(false)
   /** The room whose compass points are being edited (key C). */
@@ -712,7 +713,7 @@ export default function App() {
       case 'load':
         return fileRef.current?.click()
       case 'export':
-        return exportSvg()
+        return void exportPdf()
       case 'manual':
         return void window.open(`${import.meta.env.BASE_URL}manual.html`, '_blank', 'noopener')
     }
@@ -745,15 +746,11 @@ export default function App() {
     setNotice('Started a new map. Press Undo to get the previous one back.')
   }
 
-  const exportSvg = () => {
+  const exportPdf = async () => {
     try {
-      const svg = buildSvg(mapRef.current, { title: mapRef.current.title?.trim() || 'Walkthrough Map', overlay })
-      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${fileBase(mapRef.current.title)}.svg`
-      a.click()
-      URL.revokeObjectURL(url)
+      const title = mapRef.current.title?.trim() || 'Walkthrough Map'
+      const svg = buildSvg(mapRef.current, { title, overlay })
+      await downloadPdf(svg, title)
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Could not export the map.')
     }
@@ -1103,6 +1100,20 @@ export default function App() {
   const dialogRoom = dialog && dialog.kind !== 'label' ? roomsById.get(dialog.id) : undefined
   const fieldDialog = dialog && dialog.kind in FIELD_DIALOGS ? FIELD_DIALOGS[dialog.kind as RoomField] : undefined
   const dialogLink = dialog?.kind === 'label' ? map.links.find((l) => l.id === dialog.id) : undefined
+  /** Existing region names, in legend order, offered as quick picks in the Region dialog. */
+  const regionNames = useMemo(() => [...colors.keys()], [colors])
+
+  /** Saves the value typed in (or picked for) the small Step / Region window onto its room. */
+  const saveRoomField = (value: string) => {
+    if (!dialog || !dialogRoom || !fieldDialog) return
+    if (dialog.kind === 'region') rememberRegion(value.trim())
+    change((m) => ({
+      ...m,
+      rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, ...fieldDialog.patch(value) } : r)),
+    }))
+    setDialog(null)
+    setPopupRoom(null)
+  }
   const popup = popupRoom ? roomsById.get(popupRoom) : undefined
 
   const pendingFrom = pending ? roomsById.get(pending.roomId) : undefined
@@ -1125,7 +1136,7 @@ export default function App() {
         { id: 'tidy', label: 'Tidy', key: 'T' },
         { id: 'route', label: 'Route overlay', key: 'R', active: overlay },
         { id: 'fit', label: 'Fit to window', key: 'F' },
-        { id: 'fullInfo', label: 'Full info on hover', key: 'V', active: fullInfo },
+        { id: 'fullInfo', label: 'Full info', key: 'V', active: fullInfo },
         { id: 'resetZoom', label: 'Reset zoom', key: '0' },
         { id: 'search', label: 'Search', key: '/' },
       ],
@@ -1158,7 +1169,7 @@ export default function App() {
         { id: 'newMap', label: 'New map', disabled: map.rooms.length === 0 && map.links.length === 0 },
         { id: 'save', label: 'Save', key: `${MOD}S` },
         { id: 'load', label: 'Load…', key: `${MOD}O` },
-        { id: 'export', label: 'Export SVG', disabled: map.rooms.length === 0 },
+        { id: 'export', label: 'Export PDF', disabled: map.rooms.length === 0 },
       ],
     },
     {
@@ -1600,16 +1611,29 @@ export default function App() {
           multiline={fieldDialog.multiline}
           initial={fieldDialog.initial(dialogRoom)}
           onCancel={() => setDialog(null)}
-          onSave={(v) => {
-            if (dialog.kind === 'region') rememberRegion(v.trim())
-            change((m) => ({
-              ...m,
-              rooms: m.rooms.map((r) => (r.id === dialogRoom.id ? { ...r, ...fieldDialog.patch(v) } : r)),
-            }))
-            setDialog(null)
-            setPopupRoom(null)
-          }}
-        />
+          onSave={saveRoomField}
+        >
+          {dialog.kind === 'region' && regionNames.length > 0 && (
+            <div className="region-picks" role="group" aria-label="Existing regions">
+              <span className="region-picks-label">Existing regions – click one to use it</span>
+              <div className="region-picks-list">
+                {regionNames.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`region-pick${dialogRoom.region === name ? ' current' : ''}`}
+                    style={{ ['--region' as string]: colors.get(name) ?? '#888888' }}
+                    aria-pressed={dialogRoom.region === name}
+                    onClick={() => saveRoomField(name)}
+                  >
+                    <span className="legend-swatch" />
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </EditDialog>
       )}
       {dialog && dialogLink && (
         <EditDialog

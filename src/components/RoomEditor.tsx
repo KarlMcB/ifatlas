@@ -21,7 +21,16 @@ interface Props {
   onCancel: () => void
 }
 
-const ALT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌥' : 'Alt+'
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
+
+/**
+ * The chord that adds highlighted text to a field. On a Mac, Option + letter types a symbol (or starts
+ * an accent) and replaces the highlight, so Mac uses Control + Shift + letter, which types nothing.
+ * Elsewhere Alt + letter is free.
+ */
+const CHORD_LABEL = IS_MAC ? '⌃⇧' : 'Alt+'
+const isChord = (e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) =>
+  IS_MAC ? e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey : e.altKey && !e.ctrlKey && !e.metaKey
 
 /** The four fields phrases can be added to, in the order they are shown. */
 const SIDE_FIELDS: { key: AddField; label: string; letter: string; empty: string }[] = [
@@ -31,7 +40,7 @@ const SIDE_FIELDS: { key: AddField; label: string; letter: string; empty: string
   { key: 'puzzle', label: 'Puzzle', letter: 'P', empty: 'The puzzle and how to solve it' },
 ]
 
-/** Option/Alt + letter adds the highlighted text to a field. Matched by physical key, not the typed character. */
+/** The chord's letter adds the highlighted text to a field. Matched by physical key, not the typed character. */
 const CHORDS: Record<string, AddField> = { KeyI: 'items', KeyD: 'danger', KeyU: 'uses', KeyP: 'puzzle' }
 
 /** When a phrase is in several fields the first of these wins its shading. */
@@ -105,6 +114,7 @@ export default function RoomEditor({ roomName, initial, focus, onSave, onCancel 
   const [flash, setFlash] = useState<AddField | null>(null)
   const fieldRefs = useRef<Partial<Record<EditorField, HTMLTextAreaElement | null>>>({})
   const backdropRef = useRef<HTMLDivElement>(null)
+  const guard = useRef<{ box: HTMLTextAreaElement; value: string; start: number; end: number } | null>(null)
 
   useEffect(() => {
     const focusField = () => {
@@ -132,6 +142,12 @@ export default function RoomEditor({ roomName, initial, focus, onSave, onCancel 
 
   const onChange = (field: EditorField) => (e: ChangeEvent<HTMLTextAreaElement>) => {
     const el = e.target
+    const g = guard.current
+    if (g && g.box === el && el.value !== g.value) {
+      el.value = g.value
+      el.setSelectionRange(g.end, g.end)
+      return
+    }
     const next = capitalize(el.value)
     if (next !== el.value) {
       // Same length, so the caret stays where it was.
@@ -185,8 +201,15 @@ export default function RoomEditor({ roomName, initial, focus, onSave, onCancel 
     } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
       save()
-    } else if (e.altKey && !e.metaKey && !e.ctrlKey && CHORDS[e.code]) {
+    } else if (isChord(e) && CHORDS[e.code]) {
       e.preventDefault()
+      // If anything still types into the box in the next instant (a symbol from the keyboard layout, say),
+      // undo it, so a chord can never replace the highlighted text.
+      const box = e.target
+      if (box instanceof HTMLTextAreaElement) {
+        guard.current = { box, value: box.value, start: box.selectionStart, end: box.selectionEnd }
+        setTimeout(() => (guard.current = null), 200)
+      }
       addSelection(CHORDS[e.code])
     }
   }
@@ -260,7 +283,7 @@ export default function RoomEditor({ roomName, initial, focus, onSave, onCancel 
                     onClick={() => addSelection(f.key)}
                   >
                     <span className={`hue hue-${f.key}`} />
-                    {f.label} <kbd>{ALT}{f.letter}</kbd>
+                    {f.label} <kbd>{CHORD_LABEL}{f.letter}</kbd>
                   </button>
                 ))}
               </div>

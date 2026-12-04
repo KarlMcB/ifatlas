@@ -451,7 +451,7 @@
           <p>If you paste a long description from the game, you don't have to retype the useful parts:</p>
           <ol>
             <li>Highlight a word or phrase in the description.</li>
-            <li>Press <kbd>⌥/Alt</kbd> + <kbd>I</kbd> for <strong>Items</strong>, <kbd>⌥/Alt</kbd> + <kbd>D</kbd> for <strong>Danger</strong>, <kbd>⌥/Alt</kbd> + <kbd>U</kbd> for <strong>Use here</strong>, or <kbd>⌥/Alt</kbd> + <kbd>P</kbd> for <strong>Puzzle</strong>. Or click the matching button under the description, which also shows what you've highlighted.</li>
+            <li>Hold <kbd>Ctrl</kbd> + <kbd>Shift</kbd> (on a Mac) or <kbd>Alt</kbd> (on Windows and Linux) and press <kbd>I</kbd> for <strong>Items</strong>, <kbd>D</kbd> for <strong>Danger</strong>, <kbd>U</kbd> for <strong>Use here</strong>, or <kbd>P</kbd> for <strong>Puzzle</strong>. Or click the matching button under the description, which also shows what you've highlighted.</li>
           </ol>
           <ul>
             <li>The text is <strong>copied</strong>, not moved. The description stays as it was.</li>
@@ -511,14 +511,14 @@
             <img src="manual/compass.jpg" width="800" height="600" alt="A room showing eight dashed compass points, with the status bar explaining the keys" />
             <figcaption>Editing a room's compass points. The status bar lists the keys.</figcaption>
           </figure>
-          <p>When you later draw a line to a white point, that point switches itself off, because the exit is now on the map. Compass points are saved with the map and included in the SVG export.</p>
+          <p>When you later draw a line to a white point, that point switches itself off, because the exit is now on the map. Compass points are saved with the map and included in the PDF export.</p>
         </section>
 
         <section id="regions">
           <h2>7. Regions and colours</h2>
           <p>A region is a named area, such as <em>Cellar and Maze</em> or <em>Temple Area</em>. Rooms in the same region share a colour, shown as a bar along the top of the room and listed in the legend at the bottom left.</p>
           <ul>
-            <li><strong>Give a room a region:</strong> select it, press <kbd>G</kbd> and type the name.</li>
+            <li><strong>Give a room a region:</strong> select it, press <kbd>G</kbd> and type the name, or click one of the <strong>existing regions</strong> listed under the name box to use it without typing.</li>
             <li><strong>Give many rooms a region at once:</strong> Shift+click the rooms, then click a region in the legend.</li>
             <li><strong>Rename or recolour a region:</strong> click it in the legend (with no rooms highlighted).</li>
           </ul>
@@ -547,11 +547,12 @@
           </table>
           <p>Hover an icon to read what it holds.</p>
 
-          <h3>Full info on hover — <kbd>V</kbd></h3>
-          <p>Press <kbd>V</kbd> to switch to full info. Now hovering anywhere over a room opens one popup that lists all its <strong>items, use-here entries, puzzle and dangers</strong>, written out in full beside their icons. A room with none of those shows no popup. Press <kbd>V</kbd> again to go back to hovering icon by icon. IF Atlas remembers your choice.</p>
+          <h3>Full info — <kbd>V</kbd></h3>
+          <p>Press <kbd>V</kbd> to switch to full info. The icons inside each box are replaced by the <strong>items, use-here entries, puzzle and dangers</strong> themselves. Each kind gets one row with a small icon in front, and its entries are separated by commas, for example <em>Brass lantern, Loaf of bread, Matchbook</em>. A row that is too long for the box is cut short with “…”. A box only has room for a few lines, so rows that don't fit are folded into “+3 more”. Drag the box's corner to make it taller and more appears.</p>
+          <p>Hovering a box opens a popup with <em>everything</em> written out in full, under a heading for each kind, so nothing is hidden. A room's description keeps its small page icon, now in the box's corner; hover that icon to read the description. Press <kbd>V</kbd> again to go back to icons. IF Atlas remembers your choice.</p>
           <figure>
             <img src="manual/full-info.jpg" width="800" height="600" alt="Hovering a room shows a popup listing its items, use here, puzzle and danger entries" />
-            <figcaption>With full info on, one hover shows everything about the room. (The description is not included.)</figcaption>
+            <figcaption>With full info on, boxes list their notes with commas and one hover shows all of them. The Kitchen is tall enough for several rows; “+3 more” on the Cellar means three entries didn't fit in its box.</figcaption>
           </figure>
 
           <h3>Route overlay — <kbd>R</kbd></h3>
@@ -580,8 +581,9 @@
           <h3>New map</h3>
           <p>Menu → <strong>New map</strong> clears the screen and the map title so you can start a new game. You are asked to confirm, and Undo restores the old map until you reload.</p>
 
-          <h3>Exporting a picture</h3>
-          <p>Menu → <strong>Export SVG</strong> downloads a printable picture of the whole map: the map title as a heading, the region legend, the rooms (with their items) and lines, and a key under the map with each room's description, danger, puzzle and use-here notes. The file is named after your map title. Turn the route overlay on first (<kbd>R</kbd>) if you want the step numbers in the picture; the key then lists the rooms on the route in step order as a walkthrough. SVG files open in any web browser and can be printed or placed in documents.</p>
+          <h3>Exporting a PDF</h3>
+          <p>Menu → <strong>Export PDF</strong> downloads a PDF of the whole map: the map title as a heading, the region legend, the rooms (with their items) and lines, and a key under the map with each room's danger, puzzle, items and use-here notes. Room descriptions are left out. The file is named after your map title. Turn the route overlay on first (<kbd>R</kbd>) if you want the step numbers in the PDF; the key then lists the rooms on the route in step order as a walkthrough.</p>
+          <p>The whole map is one PDF page, sized to fit it, and everything in it is vector, so you can zoom in as far as you like and it stays sharp. To print it, use your PDF viewer's “fit to page” option. In the PDF, the warning symbol appears as “!”, and letters outside Western European alphabets (such as Chinese or Cyrillic) are not supported.</p>
 
           <h3>Undo and redo</h3>
           <p><kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd> undoes the last change, and <kbd>⌘/Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> (or <kbd>Ctrl</kbd> + <kbd>Y</kbd>) redoes it. The <strong>Undo</strong> and <strong>Redo</strong> buttons in the toolbar do the same. Moving several rooms, tidying and editing in the Edit room window each count as a single step.</p>
@@ -618,7 +620,7 @@
               <tr><td><kbd>L</kbd></td><td>Draw a line</td></tr>
               <tr><td><kbd>T</kbd></td><td>Tidy</td></tr>
               <tr><td><kbd>R</kbd></td><td>Route overlay on or off</td></tr>
-              <tr><td><kbd>V</kbd></td><td>Full info on hover, on or off</td></tr>
+              <tr><td><kbd>V</kbd></td><td>Full info (notes written in the boxes, full popup on hover), on or off</td></tr>
               <tr><td><kbd>/</kbd></td><td>Search</td></tr>
               <tr><td><kbd>F</kbd></td><td>Fit all rooms in the window</td></tr>
               <tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>Zoom in, zoom out, reset to 100%</td></tr>
@@ -656,7 +658,7 @@
           <h3>In the Edit room window</h3>
           <table>
             <tbody>
-              <tr><td><kbd>⌥/Alt</kbd> + <kbd>I</kbd> <kbd>D</kbd> <kbd>U</kbd> <kbd>P</kbd></td><td>Copy the highlighted text to Items, Danger, Use here or Puzzle</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> (Mac) or <kbd>Alt</kbd>, plus <kbd>I</kbd> <kbd>D</kbd> <kbd>U</kbd> <kbd>P</kbd></td><td>Copy the highlighted text to Items, Danger, Use here or Puzzle</td></tr>
               <tr><td><kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd></td><td>Save</td></tr>
               <tr><td><kbd>Esc</kbd></td><td>Cancel</td></tr>
             </tbody>
@@ -680,7 +682,7 @@
             <p>The automatic copy lives in your browser. It is lost if you clear the site's browsing data, switch to a different browser or computer, or use a private window. <strong>Save a file regularly</strong> (<kbd>⌘/Ctrl</kbd> + <kbd>S</kbd>) and use Load to bring it back.</p>
           </div>
           <p><strong>“That file is not an IF Atlas map.”</strong> The file you chose isn't a map saved by IF Atlas (or it has been edited by hand and broken). Pick the <code>.json</code> file you saved from the app.</p>
-          <p><strong>An <kbd>⌥/Alt</kbd> + letter shortcut in the Edit room window does nothing.</strong> It needs some text highlighted in the description first. Highlight a word or phrase, then press the keys. The buttons under the description do the same job if the keys don't suit your keyboard.</p>
+          <p><strong>The copy shortcut in the Edit room window does nothing.</strong> It needs some text highlighted in the description first. Highlight a word or phrase, then press the keys. On a Mac use <kbd>Ctrl</kbd> + <kbd>Shift</kbd> (not Option, which types symbols). The buttons under the description do the same job if the keys don't suit your keyboard.</p>
           <p><strong>A shortcut key isn't doing anything.</strong> Shortcut keys are ignored while you are typing in a box. Click the empty map first, or press <kbd>Esc</kbd>.</p>
           <p><strong>I can't see all of my map.</strong> Press <kbd>F</kbd> to fit everything in the window.</p>
           <p><strong>Where do I find a command I've forgotten?</strong> Press <kbd>M</kbd>. Every command and its key is in the Menu.</p>

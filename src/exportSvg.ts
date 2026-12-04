@@ -42,14 +42,15 @@ function keyEntries(rooms: Room[], overlay: boolean, charsPerLine: number): KeyE
   const hasSteps = overlay && rooms.some((r) => r.step > 0)
   const picked = hasSteps
     ? rooms.filter((r) => r.step > 0).sort((a, b) => a.step - b.step)
-    : rooms.filter((r) => r.description || r.puzzle || r.danger)
+    : rooms.filter((r) => r.puzzle || r.danger || r.items.length || r.uses.length)
   return picked.map((room) => {
     const lines: KeyEntry['lines'] = []
     const head = `${room.step > 0 && overlay ? `${room.step}. ` : ''}${room.name}`
     lines.push({ text: head, color: INK, bold: true })
     if (room.danger) wrap(`⚠ ${room.danger}`, charsPerLine).forEach((t) => lines.push({ text: t, color: DANGER }))
     if (room.puzzle) wrap(`? ${room.puzzle}`, charsPerLine).forEach((t) => lines.push({ text: t, color: '#6a1b9a' }))
-    if (room.description) wrap(room.description, charsPerLine).forEach((t) => lines.push({ text: t, color: MUTED }))
+    // Descriptions are left out on purpose: the key is for the things you act on.
+    if (room.items.length) wrap(`Items: ${room.items.join('; ')}`, charsPerLine).forEach((t) => lines.push({ text: t, color: MUTED }))
     if (room.uses.length) wrap(`Use: ${room.uses.join('; ')}`, charsPerLine).forEach((t) => lines.push({ text: t, color: '#2e7d32' }))
     return { room, lines }
   })
@@ -109,10 +110,7 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${esc(FONT)}">`,
   )
   out.push(`<title>${esc(opts.title)}</title>`)
-  out.push(
-    `<defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>`,
-  )
-  out.push(`<rect width="100%" height="100%" fill="#ffffff"/>`)
+  out.push(`<rect width="${width}" height="${height}" fill="#ffffff"/>`)
   out.push(`<text x="${PAD}" y="${PAD + 28}" font-size="30" font-weight="700" fill="${INK}">${esc(opts.title)}</text>`)
 
   // Legend.
@@ -123,16 +121,23 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
     out.push(`<text x="${lx + 20}" y="${ly}" font-size="14" fill="${INK}">${esc(name)}</text>`)
     lx += 20 + name.length * 7.6 + 24
   }
+  // The travel and route symbols are drawn as shapes, not glyphs, so they survive in every renderer.
   const symbols: [string, string, string][] = [
     ['⚠', DANGER, 'danger'],
     ['?', '#6a1b9a', 'puzzle'],
-    ['┄', MUTED, 'special travel'],
+    ['dash', MUTED, 'special travel'],
   ]
-  if (overlay) symbols.push(['●', ROUTE, 'walkthrough order'])
+  if (overlay) symbols.push(['dot', ROUTE, 'walkthrough order'])
   let sx = PAD
   const sy = ly + 24
   for (const [g, color, label] of symbols) {
-    out.push(`<text x="${sx}" y="${sy}" font-size="14" font-weight="700" fill="${color}">${g}</text>`)
+    if (g === 'dash') {
+      out.push(`<line x1="${sx}" y1="${sy - 4}" x2="${sx + 14}" y2="${sy - 4}" stroke="${color}" stroke-width="2" stroke-dasharray="3 3"/>`)
+    } else if (g === 'dot') {
+      out.push(`<circle cx="${sx + 7}" cy="${sy - 4}" r="5" fill="${color}"/>`)
+    } else {
+      out.push(`<text x="${sx}" y="${sy}" font-size="14" font-weight="700" fill="${color}">${g}</text>`)
+    }
     out.push(`<text x="${sx + 18}" y="${sy}" font-size="13" fill="${MUTED}">${esc(label)}</text>`)
     sx += 18 + label.length * 7 + 22
   }
@@ -150,15 +155,33 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
     out.push(
       `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"${
         l.dashed ? ' stroke-dasharray="8 6"' : ''
-      }${l.arrow === 'to' ? ' marker-end="url(#ah)"' : ''}${l.arrow === 'from' ? ' marker-start="url(#ah)"' : ''}/>`,
+      }/>`,
     )
+    // Arrowheads are drawn as plain triangles: markers scale with the line width and are not
+    // handled the same way by every renderer, so a polygon keeps the size constant.
+    if (l.arrow !== 'none') {
+      const tip = l.arrow === 'to' ? b : a
+      const from = l.arrow === 'to' ? a : b
+      const len = Math.hypot(tip.x - from.x, tip.y - from.y) || 1
+      const ux = (tip.x - from.x) / len
+      const uy = (tip.y - from.y) / len
+      const base = { x: tip.x - ux * 13, y: tip.y - uy * 13 }
+      const half = 5
+      out.push(
+        `<polygon points="${tip.x},${tip.y} ${base.x - uy * half},${base.y + ux * half} ${base.x + uy * half},${base.y - ux * half}" fill="${stroke}"/>`,
+      )
+    }
   }
   for (const l of map.links) {
     const a = points.get(`${l.id}:from`)
     const b = points.get(`${l.id}:to`)
     if (!a || !b || !l.label) continue
+    // A white halo is drawn first, as its own text, so the label stays readable over the line. (A
+    // single text with paint-order is not understood by every renderer, PDF conversion included.)
+    const mid = `x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2}" text-anchor="middle" dy=".35em" font-size="12"`
     out.push(
-      `<text x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="250" fill="${LABEL}" stroke="#ffffff" stroke-width="1" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}</text>`,
+      `<text ${mid} fill="#ffffff" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${esc(l.label)}</text>`,
+      `<text ${mid} fill="${LABEL}">${esc(l.label)}</text>`,
     )
   }
 
@@ -214,7 +237,7 @@ export function buildSvg(map: MapData, opts: { title: string; overlay: boolean }
       const rad = label.length > 2 ? 14 : 12
       out.push(`<circle cx="${bx}" cy="${by}" r="${rad}" fill="${ROUTE}" stroke="#ffffff" stroke-width="2"/>`)
       out.push(
-        `<text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="${label.length > 2 ? 11 : 12}" font-weight="700" fill="#ffffff">${label}</text>`,
+        `<text x="${bx}" y="${by}" text-anchor="middle" dy=".35em" font-size="${label.length > 2 ? 11 : 12}" font-weight="700" fill="#ffffff">${label}</text>`,
       )
     }
     // Directions still waiting for a line.
